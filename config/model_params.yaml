@@ -1,0 +1,21 @@
+# Pipeline model parameters
+#
+# Placeholders only — no hyperparameters are assumed. Populate as each stage is
+# designed and tuned. Every value here should be reproducible from the code.
+
+dbscan:            # Objective 2 — clustering
+  eps: null
+  min_samples: null
+  metric: null
+
+svm:               # Objective 3 — classifier
+  kernel: null
+  C: null
+  class_weight: null   # relevant given severe class imbalance
+
+evaluation:        # Objective 4
+  primary_metric: pr_auc          # PRAUC over AUROC (severe imbalance)
+  cv: time_series_split           # leakage-free temporal splits
+  n_splits: null
+  target_prauc_band: [0.55, 0.75]
+  report_by_segment: true         # precision/recall/PRAUC per player segment

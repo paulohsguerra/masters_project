@@ -1,0 +1,23 @@
+# Core data handling
+numpy
+pandas
+
+# Modelling: DBSCAN, SVM, PRAUC (average_precision_score / precision_recall_curve),
+# time-series cross-validation (TimeSeriesSplit)
+scikit-learn
+
+# Class-imbalance tooling (severe imbalance in the target)
+imbalanced-learn
+
+# Configuration
+pyyaml
+
+# Visualisation / EDA
+matplotlib
+seaborn
+
+# Notebooks
+jupyterlab
+
+# Testing
+pytest

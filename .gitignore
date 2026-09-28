@@ -1,0 +1,42 @@
+# --- Data (do not commit raw or derived datasets) ---
+data/raw/*
+data/interim/*
+data/processed/*
+data/external/*
+!data/**/.gitkeep
+!data/README.md
+
+# --- Trained model artefacts ---
+models/*
+!models/.gitkeep
+
+# --- Generated reports/figures ---
+reports/figures/*
+!reports/figures/.gitkeep
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+env/
+.python-version
+
+# --- Jupyter ---
+.ipynb_checkpoints/
+*/.ipynb_checkpoints/*
+
+# --- Tooling / OS ---
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.env
+.DS_Store
+.idea/
+.vscode/

@@ -1,0 +1,16 @@
+# Rule-based labelling thresholds (Objective 2)
+#
+# These values are TO BE DERIVED from regulatory guidance (Gambling Commission
+# customer-interaction / harm-detection guidance, Playtech BetBuddy behavioural
+# markers, etc. — see references/references.md) and combined with the DBSCAN
+# clustering output.
+#
+# Left intentionally unset: no threshold values are assumed here. Fill in with
+# justified values, each traceable to a cited source, as labelling is designed.
+
+thresholds:
+  # example structure only — replace keys/values with derived, sourced thresholds
+  # bets_per_active_day: null            # source: <reference #>
+  # active_days_proportion: null         # source: <reference #>
+  # bet_size_variability_window: null    # source: <reference #>
+  # frequency_variability_window: null   # source: <reference #>
