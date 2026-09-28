@@ -1,0 +1,13 @@
+{
+  "bets": 1743478,
+  "players": 10357,
+  "date_range": [
+    "2018-08-04 04:27:21",
+    "2020-03-09 19:32:55"
+  ],
+  "median_num_bets": 11.0,
+  "median_active_span_days": 0.17972222222222223,
+  "pct_single_active_day": 0.5366418847156512,
+  "pct_players_ge_30_bets": 0.3531910784976344,
+  "proxy_high_intensity_rate_active": 0.017495899398578457
+}
