@@ -1,0 +1,116 @@
+{
+  "player_features": {
+    "windows": {
+      "observation": {
+        "days": [
+          1,
+          3
+        ],
+        "players_active": 10357,
+        "players_complete": 10314
+      },
+      "outcome": {
+        "days": [
+          4,
+          10
+        ],
+        "players_active": 2161,
+        "players_complete": 10170
+      }
+    },
+    "players": 10357,
+    "n_columns": 57
+  },
+  "auer_griffiths_2024": {
+    "cluster_window": [
+      "2019-01-01",
+      "2019-04-01"
+    ],
+    "stability_window": [
+      "2019-04-01",
+      "2019-07-01"
+    ],
+    "require_first_bet_before_window": true,
+    "players_with_bet_in_cluster_window": 1951,
+    "cohort_players": 451,
+    "single_gambling_day_players": 153,
+    "inactive_in_stability_window": 299,
+    "features_replicated": [
+      "active_days",
+      "day_gap_mean",
+      "day_gap_sd",
+      "n_sessions",
+      "mean_bet",
+      "sd_bet",
+      "wagered_per_active_day",
+      "sessions_per_active_day"
+    ],
+    "features_unavailable": [
+      "avg_deposit",
+      "sd_deposit",
+      "deposited_per_active_day",
+      "deposits_per_active_day",
+      "deposits_per_session",
+      "pct_sessions_low_balance"
+    ]
+  },
+  "sandor_bako_2024": {
+    "samples": {
+      "A": {
+        "start": "2018-09-10",
+        "end": "2018-09-30",
+        "bets": 77156,
+        "users": 573,
+        "volume": 38766.234586045844,
+        "median_bet": 0.1,
+        "cohort_n": 366,
+        "retained_n": 148,
+        "retention_rate": 0.40437158469945356
+      },
+      "B": {
+        "start": "2019-01-14",
+        "end": "2019-02-03",
+        "bets": 77019,
+        "users": 467,
+        "volume": 73422.11743499135,
+        "median_bet": 0.1,
+        "cohort_n": 293,
+        "retained_n": 108,
+        "retention_rate": 0.36860068259385664
+      },
+      "C": {
+        "start": "2019-05-20",
+        "end": "2019-06-09",
+        "bets": 61656,
+        "users": 438,
+        "volume": 128321.9413,
+        "median_bet": 0.1,
+        "cohort_n": 286,
+        "retained_n": 85,
+        "retention_rate": 0.2972027972027972
+      },
+      "D": {
+        "start": "2019-09-23",
+        "end": "2019-10-13",
+        "bets": 47952,
+        "users": 397,
+        "volume": 47100.22073699,
+        "median_bet": 0.1,
+        "cohort_n": 240,
+        "retained_n": 71,
+        "retention_rate": 0.29583333333333334
+      },
+      "E": {
+        "start": "2020-02-17",
+        "end": "2020-03-08",
+        "bets": 58749,
+        "users": 460,
+        "volume": 67153.40862599,
+        "median_bet": 0.1,
+        "cohort_n": 257,
+        "retained_n": 93,
+        "retention_rate": 0.36186770428015563
+      }
+    }
+  }
+}

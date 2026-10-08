@@ -53,8 +53,14 @@ Only #14 and #3 use clustering to create the risk groups. Both chose k partly by
 - **Cohort rule:** players who bet between day 3 and day 10 after their first bet (retained players, not everyone who bet). Five 21-day samples, 1,002–3,432 users each. Retention 14–35%.
 - **Clustering features** (aggregated over days 4–10): number of games (log), active days, sessions per active day, median winning probability, range of winning probability, mean bet (log BTC), max bet (log BTC), total payout (BTC).
 - **Model:** trimmed k-means (1% trim). k chosen by Silhouette and Dunn indices.
+- **Code and data:** github.com/sampaat/problem_gambler_prediction (R) and Zenodo 10.5281/zenodo.5600259. The code disagrees with the paper's text in several places, and the code is what produces the published tables:
+  - "day" means the k-th distinct UTC date with a bet, not calendar days;
+  - cohort entry requires a first bet on days 1–10 of the sample (the text says 12);
+  - players need more than 2 bets in the sample;
+  - each player's last bet is dropped;
+  - features are z-scored before `trimkmeans(k=2, trim=.01, runs=100)`.
+- **Replication:** `src/features/sandor_bako.py` reproduces Tables 1 and 3 exactly on the authors' data (`python -m src.features.validate_sandor_bako`).
 - **Clusters:** two in every sample (casual: ~6–9 games over 1–2 active days; intensive: ~62–303 games over ~6 active days).
-- **Open detail:** the exact feature standardisation before k-means has not been checked.
 - **Contrast with this project:** they use k-means with k=2. This project uses DBSCAN, then rule-based labelling, then a classifier.
 
 ### Andersson et al. (2025) [#2] — operator labels (supervised)
