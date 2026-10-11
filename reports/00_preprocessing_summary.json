@@ -1,0 +1,89 @@
+{
+  "cleaning": {
+    "mode": "players",
+    "raw_rows": 2232741,
+    "raw_players": 24234,
+    "fck_flip_rows": 137011,
+    "fck_flip_players": 13877,
+    "cleaned_rows": 1743478,
+    "cleaned_players": 10357,
+    "rows_removed": 489263,
+    "players_removed": 13877,
+    "provider_counts_cleaned": {
+      "dice2win": 1332194,
+      "etheroll": 343140,
+      "fck": 68144
+    }
+  },
+  "quality": {
+    "missing_game_type": 31120,
+    "rows_identical_on_kept_columns": 15282,
+    "payout_hash_unique_in_raw": true,
+    "payout_before_bet_share": 0.1609,
+    "min_bet_eth": 0.01,
+    "negative_payouts": 0,
+    "zero_payouts": 0,
+    "one_wei_payout_share": 0.5056
+  },
+  "rates": {
+    "first_bet_day": "2018-08-04",
+    "last_bet_day": "2020-03-09",
+    "days": 584,
+    "days_without_rate": 0,
+    "fewest_hourly_candles": 22,
+    "days_under_24_candles": 2,
+    "longest_fx_carry_days": 4,
+    "eth_gbp_low": 65.96,
+    "eth_gbp_low_day": "2018-12-15",
+    "eth_gbp_high": 316.27,
+    "eth_gbp_high_day": "2018-08-04",
+    "eth_gbp_mean": 147.22
+  },
+  "crosscheck_direct_eth_gbp": {
+    "overlap_days": 555,
+    "first_overlap_day": "2018-09-07",
+    "median_abs_pct_diff": 0.302,
+    "p95_abs_pct_diff": 1.944,
+    "max_abs_pct_diff": 5.393,
+    "max_abs_pct_diff_day": "2018-09-08",
+    "median_pct_diff_to_2019_01": -1.158,
+    "p95_abs_pct_diff_to_2019_01": 2.802,
+    "median_pct_diff_from_2019_02": -0.17,
+    "p95_abs_pct_diff_from_2019_02": 0.646
+  },
+  "totals": {
+    "wagered_eth": 2214015.21,
+    "wagered_gbp": 312761721.0,
+    "net_loss_eth": 30144.87,
+    "net_loss_gbp": 4122879.0,
+    "median_stake_gbp": 15.93
+  },
+  "single_rate_sensitivity": {
+    "period_mean_eth_gbp": 147.22,
+    "ratio_p10": 0.737,
+    "ratio_median": 1.022,
+    "ratio_p90": 1.556,
+    "players_off_by_over_25pct": 0.4057,
+    "net_loss_gbp_at_single_rate": 4437928.0
+  },
+  "output": {
+    "path": "data/interim/clean_bets_gbp.parquet",
+    "rows": 1743478,
+    "players": 10357,
+    "columns": [
+      "player_id",
+      "provider",
+      "game_type",
+      "bet_time",
+      "payout_time",
+      "bet_size",
+      "payout_size",
+      "expected_payout",
+      "success_probability",
+      "eth_gbp",
+      "bet_size_gbp",
+      "payout_size_gbp",
+      "net_loss_gbp"
+    ]
+  }
+}

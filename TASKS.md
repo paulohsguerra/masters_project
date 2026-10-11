@@ -20,6 +20,9 @@ Everything downstream depends on this. Highest-leverage unblock.
       "human players = non-fck-flip players" rule). Validated: reproduces the
       proposal's exact **1,743,478 bets / 10,357 players** (13,877 bot players
       dropped). Mode is configurable (`--mode transactions` keeps the players).
+- [x] Preprocessing notebook (`notebooks/00_preprocessing.ipynb`, executed; run it
+      first). Cleaning, data-quality checks and ETH→GBP conversion, with narrative
+      and sources → `data/interim/clean_bets_gbp.parquet`. (2026-10-10)
 - [x] EDA notebook (`notebooks/01_eda.ipynb`, executed) + figures. Findings:
   - [x] temporal coverage: data spans **Aug 2018 – Mar 2020**; but median player
         span is ~4 hours and **53.7% bet on a single day only** → rolling-window
@@ -80,9 +83,22 @@ Counts are in `reports/02_features_summary.json`.
 ## 3. Labelling (Objective 2) → `src/labelling/`  `[ ]`
 Riskiest, most novel part.
 
-- [ ] Derive thresholds from the literature first — refs 4/5/6 (Gambling
+- [x] Derive thresholds from the literature first — refs 4/5/6 (Gambling
       Commission) + 12 (BetBuddy). Concrete, cited values into
       `config/regulatory_thresholds.yaml` (each value traceable to a source).
+      (2026-10-09) Explained in `references/thresholds.md`. Money is in GBP at
+      each bet's daily ETH/GBP rate (`src/data/eth_gbp.py`).
+  - Finding: the #5 rule "one strong marker or several weaker" flags 23% of
+    players, far above the 4–9% band. "Net loss > £500/30 d AND > 6 h in a
+    day" flags 5.6%, and stays at 4.2–7.9% for £150–£1,000. → decide the rule.
+  - Triggers t1–t5 per player (diary numbering): `python -m src.labelling.markers` →
+    `markers.parquet` + `reports/03_markers_summary.json`. The candidate
+    rules are in `markers.RULES`.
+  - Trigger variants (`notebooks/01_risk_labels.ipynb`, 2026-10-10): T1 at session
+    gaps of 15/30/60 min flags 22.9/29.6/35.4%; T2 moves with the gap too
+    (5.9/8.4/11.1%). T5 overall vs top 5% in ≥ 1 calendar month: 518 vs 574
+    players, 474 in both. → choose the session gap, and T5 overall or monthly.
+    Per-player variants: `data/processed/trigger_variants.parquet`.
 - [ ] Pin down how DBSCAN + rules combine. Scale features; justify `eps`
       (k-distance plot); state the risk-assignment logic explicitly.
 
@@ -94,10 +110,29 @@ Riskiest, most novel part.
       (`class_weight='balanced'` and/or `imbalanced-learn`); calibrate scores.
 
 ## 5. Evaluation (Objective 4) → `src/evaluation/`  `[ ]`
-- [ ] Prevent leakage: rolling-window features must not use future rows; use a
-      genuine forward-in-time split (`TimeSeriesSplit`). Verify before trusting
-      any number.
-- [ ] Report PRAUC (primary) + precision/recall by player segment.
+- [x] Train/test split and CV folds, made **before** labelling (2026-10-11):
+      `python -m src.evaluation.split`, `notebooks/02_train_test_split.ipynb`.
+  - The final label = DBSCAN (fitted on train only) triangulated with the
+    triggers, so the split comes first. The triggers are only a hint.
+  - One assignment per player (8,285 train / 2,072 test; 5 folds of 1,657),
+    stratified on the full-history t1..t5 pattern. The largest train–test gap
+    for any trigger or rule is 0.05 pp. Every row inherits its player's set and fold.
+  - Player-aligned clock (`t_rel` since first bet; no calendar times in
+    `bets_aligned.parquet`). Prediction points = end of the k-th active day
+    (k = 1, 2, 3, 5, 10). Label windows = the next 7 / 30 elapsed days.
+    k = 3, 7 d is the #14 analogue.
+  - Andersson et al. [#2] reproduced literally: training drops each player's
+    last 30/60/90 days (1,736 / 1,248 / 961 players keep history). It is
+    circular, so use it to compare the variants only.
+  - 428 left-censored players (first bet within 30 d of the data start) are
+    left out of the prediction-point rows.
+  - No calendar out-of-time test (user decision). This is a limitation.
+- [ ] Leakage in the next steps: features from `split.bets_before` only; fit
+      the scaler and DBSCAN on `set == "train"` only; tune with
+      `PredefinedSplit(fold)`. Verify before trusting any number.
+- [ ] Report PRAUC (primary) + precision/recall by player segment, with
+      player-level bootstrap CIs. Rows from one player are correlated, and at
+      k = 10 there are only ~160 test rows.
 - [ ] Compare vs three baselines (note Andersson et al. use operator labels +
       ROC/F1, a weaker comparator than Sándor & Bakó).
 

@@ -26,6 +26,8 @@ import numpy as np
 import pandas as pd
 import yaml
 
+from src.data.eth_gbp import add_gbp
+
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 CONFIG_PATH = PROJECT_ROOT / "config" / "features.yaml"
 CLEAN_BETS = PROJECT_ROOT / "data" / "interim" / "clean_bets.parquet"
@@ -38,8 +40,13 @@ def load_config(path: Path = CONFIG_PATH) -> dict:
     return yaml.safe_load(Path(path).read_text())
 
 
-def load_bets(path: Path = CLEAN_BETS) -> pd.DataFrame:
-    """Cleaned bets (``src/data/clean.py`` output) with the columns features use."""
+def load_bets(path: Path = CLEAN_BETS, gbp: bool = False) -> pd.DataFrame:
+    """Cleaned bets (``src/data/clean.py`` output) with the columns features use.
+
+    ``gbp=True`` adds ``eth_gbp``, ``bet_size_gbp``, ``payout_size_gbp`` and
+    ``net_loss_gbp`` at each bet's daily ETH/GBP rate (``src/data/eth_gbp.py``),
+    for money thresholds set in pounds. The features themselves stay in ETH.
+    """
     cols = [
         "player_id",
         "provider",
@@ -49,7 +56,8 @@ def load_bets(path: Path = CLEAN_BETS) -> pd.DataFrame:
         "success_probability",
         "bet_time",
     ]
-    return pd.read_parquet(path, columns=cols)
+    bets = pd.read_parquet(path, columns=cols)
+    return add_gbp(bets) if gbp else bets
 
 
 def index_bets(

@@ -1,10 +1,10 @@
 # Approved reference list
 
-16 sources, UWE Harvard. Matches the Assessment 1 approved list.
+17 sources, UWE Harvard. #1–#16 match the Assessment 1 approved list; #17 was added on 10 October 2026.
 
 | # | Authors | Year | DOI / note |
 |---|---|---|---|
-| 1 | Advisory Board for Safer Gambling | 2021 | Regulatory context |
+| 1 | Advisory Board for Safer Gambling | 2021 | Progress Report on the National Strategy to Reduce Gambling Harms – Year Two (regulatory context) |
 | 2 | Andersson, Carlbring, Lyon, Bermell and Lindner | 2025 | 10.1556/2006.2025.00013 |
 | 3 | Auer and Griffiths | 2024 | 10.1080/16066359.2023.2264763 |
 | 4 | Gambling Commission | no date | Detection of harms |
@@ -20,12 +20,13 @@
 | 14 | Sándor and Bakó | 2024 | 10.1007/s10899-024-10297-4 |
 | 15 | Scholten, Walker and Zendle | 2020 | 10.17605/OSF.IO/8BFYJ (dataset) |
 | 16 | Scholten, Zendle and Walker | 2020 | 10.1371/journal.pone.0240693 (PLOS ONE) |
+| 17 | Gambling Commission | 2024 | LCCP SR Code 3.4.4, Financial vulnerability check (licence condition) |
 
 ## Baselines for the PRAUC target band (0.55–0.75)
 
 - **Sándor and Bakó (2024)** — PRAUC 0.58–0.74 (cluster-derived labels, crypto data). [#14]
 - **Jiao, Wong-Padoongpatt and Yang (2024)** — PRAUC ~0.53–0.74 (SVM, behavioural markers). [#7]
-- **Andersson et al. (2025)** — ROC AUC ~0.61, F1 0.76–0.81 (XGBoost, operator-labelled data). [#2]
+- **Andersson et al. (2025)** — ROC AUC ~0.61, F1 0.76–0.81 (XGBoost, operator-labelled data). The F1 is about the all-positive baseline at the ~68% test prevalence implied by their Table 1. [#2]
 
 ## Labelling and cohort methods in the approved sources
 
@@ -52,13 +53,14 @@ Only #14 and #3 use clustering to create the risk groups. Both chose k partly by
 - **Unsupervised labelling:** yes, and it is the core method. Clusters replace self-report labels.
 - **Cohort rule:** players who bet between day 3 and day 10 after their first bet (retained players, not everyone who bet). Five 21-day samples, 1,002–3,432 users each. Retention 14–35%.
 - **Clustering features** (aggregated over days 4–10): number of games (log), active days, sessions per active day, median winning probability, range of winning probability, mean bet (log BTC), max bet (log BTC), total payout (BTC).
-- **Model:** trimmed k-means (1% trim). k chosen by Silhouette and Dunn indices.
+- **Model:** trimmed k-means (1% trim), k=2. The paper says k was chosen "Based on measurements of both the Silhouette and Dunn indices" (§2.2), but the code fixes k=2 and computes the indices only for that solution.
 - **Code and data:** github.com/sampaat/problem_gambler_prediction (R) and Zenodo 10.5281/zenodo.5600259. The code disagrees with the paper's text in several places, and the code is what produces the published tables:
   - "day" means the k-th distinct UTC date with a bet, not calendar days;
   - cohort entry requires a first bet on days 1–10 of the sample (the text says 12);
   - players need more than 2 bets in the sample;
   - each player's last bet is dropped;
-  - features are z-scored before `trimkmeans(k=2, trim=.01, runs=100)`.
+  - features are z-scored before `trimkmeans(k=2, trim=.01, runs=100)`;
+  - k=2 is fixed, not selected (see Model above).
 - **Replication:** `src/features/sandor_bako.py` reproduces Tables 1 and 3 exactly on the authors' data (`python -m src.features.validate_sandor_bako`).
 - **Clusters:** two in every sample (casual: ~6–9 games over 1–2 active days; intensive: ~62–303 games over ~6 active days).
 - **Contrast with this project:** they use k-means with k=2. This project uses DBSCAN, then rule-based labelling, then a classifier.
@@ -68,6 +70,39 @@ Only #14 and #3 use clustering to create the risk groups. Both chose k partly by
 - **Clustering role:** hierarchical clustering (complete linkage, Euclidean) was run post hoc on SHAP values of preliminary models. It only confirmed a two-group structure that justified a binary target.
 - **Cohort:** flagged/at-risk players only (n=35,048), not a random sample. The authors state this as a limitation.
 - **Model and features:** XGBoost, 25 engineered features (e.g. weekly loss-chasing, net-balance trend, max deposit, session sums, daily total bets).
+- **Validation.** Checked 2026-10-09 against the full text (PMC11974417) and the authors' code (github.com/SamAndersson-C/temporal-dynamics-problem-gambling: SQL split scripts, tuning, preprocessing and modelling notebooks). Where the two differ, the code is what produced the results.
+  - **Unit:** one row per manual assessment (customer × assessment date). Features aggregate activity up to the assessment date (`b.timestamp <= m.date` in the feature SQL), as the paper says.
+  - **Hold-out split:** temporal, cut at **1 June 2022**.
+    - Training = assessments on or before that date: 13,926 rows.
+    - Test = assessments after it, to July 2023: 1,508 rows in the final test file.
+    - Test players who appear anywhere in training are removed, so the hold-out has no player in common with training.
+    - Test features use only bets after 1 June 2022, so test players' earlier history is ignored. Training features use history back to 2019.
+    - The test bet-feature table the notebook reads (`..._use`) is not defined in the repo.
+  - **Positive rate shifts between the two sets:**
+    - Training: 51.8% positive (7,210 / 13,926).
+    - Test: **68.3%** positive (1,030 / 1,508), printed in the tuning notebook. This matches what Table 1 implies (accuracy = specificity + (recall − specificity) × prevalence gives 68.3% in all four rows).
+    - Positive = medium risk or above. Negative = low or minimal.
+    - 1,844 training labels are the operator's own RG-model predictions, substituted for "unknown risk" (training only).
+  - **Tuning: nested, forward-chaining cross-validation.**
+    - Rows are sorted by assessment date. Outer loop: `TimeSeriesSplit(n_splits=3)`; **the paper says 5**. Inner loop: `TimeSeriesSplit(n_splits=3)`.
+    - Optuna runs **500 trials** per outer fold (the paper says "up to 1,000"), maximising mean inner-fold F1. The decision threshold (searched over 0.1–0.9) is tuned alongside the XGBoost settings.
+    - Inner models early-stop on the same fold they are scored on. The outer refit and the final model use no early stopping.
+    - Folds split rows, not players, so one player's repeated assessments can fall on both sides of a fold boundary.
+    - The code's "ROC AUC" tuning objective is computed on thresholded 0/1 predictions, which makes it balanced accuracy. Table 1 uses the F1-tuned models.
+  - **What the outer loop is used for:** the code keeps the hyperparameters of the single best-scoring outer fold (`best_fold_params`), not an average. The paper does not report outer-fold scores. So the nested loop acts as model selection, and the hold-out is the only unbiased estimate.
+  - **Preprocessing fitted on training data only:**
+    - log-transform rules;
+    - median imputation;
+    - GMLVQ and SHAP feature selection, run on an internal random 80/20 split of the training set.
+
+    These run once, before tuning, so the CV folds have already seen feature selection: the CV scores are optimistic, but the hold-out stays clean. The paper's correlation filter is not in the released code. The 30/60/90-day models refit imputation on their truncated training sets, but share a test set imputed with the full-data medians.
+  - **Final evaluation:**
+    - One XGBoost per training variant (full, 30/60/90-day truncated), with fixed hyperparameters and thresholds of 0.34–0.41, scored once on the hold-out.
+    - ROC AUC is computed from probabilities, so it is a genuine AUC.
+    - There are no repeats or confidence intervals for the hold-out metrics. The bootstrap CIs are only for slopes across the four truncation variants.
+  - **What the Table 1 numbers mean:**
+    - F1 ignores true negatives, and the signal is weak, so the tuned thresholds lean toward calling players positive. On a 68%-positive test set this gives specificity 0.04–0.21, and precision (0.69–0.70) barely above the base rate.
+    - Predicting everyone positive scores F1 ≈ 0.81. So the reported F1 of 0.76–0.81 is about the no-skill level, and ROC AUC 0.61 is the informative figure.
 
 ### Auer and Griffiths (2024) [#3] — k-means "binge gambling" profiles
 Title: "An empirical attempt to identify binge gambling utilizing account-based player tracking data". Access: full (NTU IRep), plus the authors' OSF notebook (osf.io/4ub25).
@@ -169,15 +204,26 @@ Access: full (Helda repository; appendices A and B not read). Covers 31 academic
 - **Regulator indicators it lists:** UKGC's seven categories; the Dutch KSA, e.g. more than 6 h of gambling in 24 h.
 - No crypto-gambling studies are included. This is a gap the project fills.
 
-### Regulatory and grey literature [#1, #4, #5, #6, #11, #12, #13]
+### Regulatory and grey literature [#1, #4, #5, #6, #11, #12, #13, #17]
 None of these labels players. They supply the **markers**, **definitions** and **prevalence anchors** for the rule-based labelling step.
 
-**Advisory Board for Safer Gambling (2021) [#1]** — which document this is remains uncertain.
-- Most likely "ABSG Progress Report on the National Strategy to Reduce Gambling Harms – Year Two" (7 July 2021). The other candidate is the 2019 advice to the GC, which was republished on 17 May 2021 and contains "Detection of harms" (#4).
-- The GC's evaluation metrics include "the number and proportion of sessions which last more than 60 minutes", sessions with "a sizeable loss" (no amount given) and "changes in staking patterns".
-- "a combination of variables are better predictors than single variables" (spend, session length, number and type of activities).
-- It cites a recommendation that operators publish the number of customers "losing more than £500 per month".
-- Highly engaged gamblers hold multiple accounts, so single-operator data undercounts. The same applies to one Ethereum address.
+**Advisory Board for Safer Gambling (2021) [#1]** — "Progress Report on the National Strategy to Reduce Gambling Harms – Year Two".
+- **Publication:** published 7 July 2021 and last updated 11 May 2022, on the GC site. It is a web page with no page numbers, so cite it by part and section.
+- **Identity confirmed** 2026-10-10: all three quotes below are in this report. It is not the 2019 ABSG advice to the GC, which contains #4.
+- **Time.** Part "Delivery and governance", §5 "Evaluation of policy", Case study 3 "Evaluation of Safer Games Design":
+  > "In the short term, the following metrics will be used to understand impact: the number and proportion of sessions which last more than 60 minutes; the number and proportion of sessions which result in a sizeable loss to the player; changes in staking patterns."
+  - No loss amount is given.
+  - These are the GC's own metrics for evaluating its online slots design changes (in force October 2021). Footnote 47 credits the GC's evaluation plan (February 2021; see the off-list section below).
+  - They measure a policy's effect across all sessions, not harm in an individual player.
+- **Money.** Part "Prevention and education", §2 "Improved regulatory protections", sub-section "Customer interaction and affordability", footnote 76:
+  > "Our Year One Progress Report recommended operators should be required to publish figures on the number of customers losing more than £500 per month as part of a drive to increase transparency. In the Nordic countries, operators are required to submit losses for the highest 5% of spenders."
+  - The £500 is a transparency (league-table) figure, not an intervention trigger. It originates in the Year One report (2020, off-list).
+  - The second sentence gives regulatory precedent for a top-5% spend cut.
+- **Combining markers.** The same sub-section:
+  > "The evidence of high harms associated with high spend is strong, together with factors such as length of gambling sessions, number and type of gambling activities undertaken. Recent research using machine learning has shown that a combination of variables are better predictors than single variables to identify those at risk."
+  - The machine-learning claim is credited to footnote 74 (Fiedler et al. 2019, on spending concentration).
+  - Footnote 75 (Finkenwirth et al. 2020, machine learning to predict self-exclusion) fits the claim better. The footnotes may be off by one, so check before citing the underlying study.
+- **Multiple accounts.** Highly engaged gamblers hold multiple accounts (§2, "Single customer view"), so single-operator data undercounts. The same applies to one Ethereum address.
 
 **Gambling Commission (n.d.) "Detection of harms" [#4]** — about 75% confident of the match. It is a page inside the ABSG advice, hosted on the GC site and last updated 25 March 2021, so it may be better cited as ABSG.
 - It criticises self-exclusion as a label: harm affects "a much wider range of players than just those who go on to self-exclude – which is the basis of many operators algorithms."
@@ -192,12 +238,27 @@ None of these labels players. They supply the **markers**, **definitions** and *
 - Requirement 9 has five escalating action tiers (early to very strong). These could serve as ordinal label levels.
 - **Cohort:** monitor "from the point when an account is opened", for "all customer activity". It flags "lower levels of protection for new customers" as a key risk. This argues against excluding low-activity players from monitoring, even if they are excluded from clustering.
 - Requirement 14 says interaction rates should be at least the problem-gambling rate for the product (see prevalence below).
-- **Not in this source:** the £125 / £500 figures are from the GC Summer 2023 consultation. The final rule is £150 *net deposits* in 30 days, from Feb 2025. That source is not on the approved list, and the measure needs deposit data this dataset lacks.
+- **Not in this source:** the £125 / £500 figures are from the GC Summer 2023 consultation. The final rule is a separate licence condition, SR Code 3.4.4 [#17]: £150 deposits minus withdrawals in a rolling 30 days, from 28 Feb 2025.
 
 **Gambling Commission (2025) "Adverse consequences" [#6]** — medium confidence: most likely "Understanding the adverse consequences of gambling" (2 Oct 2025, GSGB Year 2 data).
 - **PGSI bands:** 0; 1–2 low risk; 3–7 moderate risk; 8+ problem gambling.
 - **Prevalence:** PGSI 8+ is 2.7% of adults and 4.5% of past-year gamblers. It is around 5× higher among online slots/casino players.
 - Consequences are self-reported, so none are observable in this dataset. 2% of PGSI-0 gamblers still reported resource harms, so PGSI alone misses some harm.
+
+**Gambling Commission (2024) LCCP SR Code 3.4.4 "Financial vulnerability check" [#17]**
+- **What it is:** a licence condition (Social Responsibility code) for remote licences: "Social Responsibility (SR) Code 3.4.4 is in force from 30 August 2024".
+- **Access:** read in full on the GC's LCCP pages on 10 October 2026. The page shows no publication date, so cite the in-force dates.
+- **Trigger:** the check is required when "the customer's deposits minus withdrawals exceeds" a set amount "in a rolling 30-day period":
+  - **£500** "Between 30 August 2024 and 27 February 2025";
+  - **£150** "From 28 February 2025".
+- **What the check involves:**
+  - At minimum, "a customer-specific public record information check for significant indicators of potential financial vulnerability": a bankruptcy order, CCJ, IVA, HCJ, administration order, DRO or equivalent.
+  - Licensees must then "take proportionate action when risk is identified".
+  - No new check is needed if one, or a financial risk assessment, was done in the previous 12 months.
+- **Status:** a trigger for an affordability check, not a marker of harm. It is the only binding UK money threshold among the sources.
+- **Observable here:** these casinos are smart contracts with no player account. Every bet is a transfer from the player's wallet and every payout a transfer back, so deposits minus withdrawals = net loss.
+- **Timing:** the rule postdates the data (2018–2020), so it is applied retrospectively, as a benchmark.
+- **Use:** £150 is trigger T4 (heavy loss) in `thresholds.md`. £500, the earlier figure, matches T3 (extremely heavy loss).
 
 **OHID (2023) Gambling-related harms evidence review [#11]**
 - PGSI 1–2 is low risk, 3–7 moderate risk and 8+ problem gambling. The report groups 1–7 as "at-risk", but the glossary also counts problem gambling as at-risk. The two documents are inconsistent here.
@@ -209,7 +270,8 @@ None of these labels players. They supply the **markers**, **definitions** and *
 - Most other risk factors are demographic or health-related, so they are not observable.
 
 **Playtech Protect (2021) BetBuddy behavioural markers [#12]** — "Behavioural Markers of Harm: Insights from BetBuddy machine learning models", Industry Research Brief Vol 2(1).
-- **Label:** self-exclusion "for at least six months" by previously regular players. Random forests with about 40 features reach a cross-validated AUROC of 95%. This is the kind of label that #4 and #10 criticise.
+- **Label:** self-exclusion "for at least six months" by previously regular players. This is the kind of label that #4 and #10 criticise.
+- **Performance:** random forests with "around 40 behavioural features". The brief says "The models perform well with average test set performance of 95%" (p.2), and endnote ii says "The standard metric we use is cross-validation AUROC". The folds, and whether the split is by player or by time, are not stated.
 - **Observable top features:**
   - number of different games
   - increase in play frequency
@@ -236,7 +298,7 @@ None of these labels players. They supply the **markers**, **definitions** and *
 
 | Marker | Source(s) | Observable here? |
 |---|---|---|
-| Spend / total staked, net loss | #5, #1, #8 | Yes (stakes, not deposits) |
+| Spend / total staked, net loss | #5, #1, #8, #17 | Yes. Stakes and net loss; with no player account, net deposits = net loss (#17) |
 | Long sessions (>60 min) | #1, #5, #10 (KSA >6 h/24 h) | Yes, once a session gap is defined |
 | Frequency of play, active days, bets per day | #5, #12, #14, #3 | Yes |
 | Increase or trend in frequency or stakes; bet variability | #5, #12 | Yes |
@@ -260,7 +322,7 @@ None of these labels players. They supply the **markers**, **definitions** and *
 | Top 5% by wager = 518 players | This dataset (heavy involvement, not harm) | #16 |
 
 ### Implications for this project
-- **Labelling.** Cluster-derived labels (#14, #3) are chosen by judgement, and #10 says group thresholds lack an empirical basis. Rule-based labelling that uses the #5 "strong indicator" logic (one pronounced marker, or several weaker ones together) addresses that criticism directly. Document every threshold and its source.
+- **Labelling.** Cluster-derived labels (#14, #3) are chosen by judgement, and #10 says group thresholds lack an empirical basis. Rule-based labelling that uses the #5 "strong indicator" logic (one pronounced marker, or several weaker ones together) addresses that criticism directly. Document every threshold and its source. The chosen thresholds, with their sources and flag rates on this data, are in `thresholds.md`.
 - **Spend is not enough.** #8 and #12 both warn against relying on spend levels alone. Combine level, trend and variability features.
 - **Cohort.** #3's ≥1-bet cohort produced a "binge" cluster whose median player played one day. #14 required players to be active on days 3–10. With 1,913 one-bet players in this dataset *(own check; median 11 bets)*, a minimum-activity rule for clustering is justified. Under #5, those players should still be scored rather than ignored.
 - **Positive rate.** The plausible band is about 4–9% (#6, #5). The top-5% split from #16 lands in that band, but it measures involvement, not harm (#8).
@@ -274,4 +336,13 @@ Not part of the 16 approved sources, so they should not be cited without checkin
 - **Auer and Griffiths (2022/23)**, "Operationalize Chasing Losses", 10.1007/s10899-022-10144-4. Risk groups come from the operator's "mentor" tool risk score. k-means is descriptive only: two significant chasing metrics, four clusters (elbow method). Cohort: all 16,771 players who wagered at least once in Dec 2021. Full text read.
   - This is not the same paper as approved #3 (Auer and Griffiths 2024, 10.1080/16066359.2023.2264763).
 - **Edson et al. (2025)**, "Multidimensional Loss Chasing", 10.1007/s10899-025-10391-1. No unsupervised learning. It uses ROC-optimised thresholds, with voluntary self-exclusion data. Cohorts: 36,331 sports bettors and 34,594 DFS players. Abstract and authors' summary only; full text was paywalled.
+- **Advisory Board for Safer Gambling (2020)**, "Progress Report on the National Strategy to Reduce Gambling Harms" (Year One), published 26 June 2020 on the GC site. Full text read (print view).
+  - This is where #1's £500 figure comes from. Under "Possible metrics" → "Affordability checks", it proposes requiring operators to publish "the percentage of gamblers with cumulative losses of more than £500 per month".
+  - It also proposes publishing "the number of customers to lose £100 or more in a day".
+- **Gambling Commission (2021)**, "Online games design and reverse withdrawals: evaluation of changes to slots games", last updated 29 January 2021. Full text read.
+  - This is the original wording of #1's time metric. It lists, as short-term headline metrics: "The number and proportion of sessions which last >60 minutes".
+  - Change in PGSI is the longer-term outcome.
+- **Gambling Commission (2023)**, "Assessment of online games design changes", section "Session length", last updated 8 June 2023. Full text read.
+  - Across "over 430 million sessions" of online slots, "the proportion of sessions lasting over 60 minutes reduced from 7.8 percent in the six months prior to the changes to 6.9 percent in the six months post-changes".
+  - This is a UK benchmark for T1 (see `thresholds.md`).
 - **"Professionals' Perspectives on Advanced Technologies in Responsible Gambling" (2026)**, 10.1007/s10899-026-10525-z. Qualitative interview study (four themes). No player data, no clustering, so not relevant to labelling. Abstract only. The DOI may have been supplied by mistake.

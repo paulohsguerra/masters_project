@@ -1,16 +1,63 @@
 # Rule-based labelling thresholds (Objective 2)
 #
-# These values are TO BE DERIVED from regulatory guidance (Gambling Commission
-# customer-interaction / harm-detection guidance, Playtech BetBuddy behavioural
-# markers, etc. — see references/references.md) and combined with the DBSCAN
-# clustering output.
+# Why each value, its source, and how many players it flags on this data:
+# references/thresholds.md. Reference numbers [#n] follow references/references.md.
+# Markers per player: python -m src.labelling.markers
 #
-# Left intentionally unset: no threshold values are assumed here. Fill in with
-# justified values, each traceable to a cited source, as labelling is designed.
+# Money is in GBP. Each bet is converted from ETH at the daily average rate of
+# its UTC day: `python -m src.data.eth_gbp` writes the rates, and
+# `src.features.common.load_bets(gbp=True)` adds the *_gbp columns.
+#
+# These are level markers for building confident labels. Keep the exact
+# quantities out of the SVM feature set (label circularity, TASKS.md).
 
 thresholds:
-  # example structure only — replace keys/values with derived, sourced thresholds
-  # bets_per_active_day: null            # source: <reference #>
-  # active_days_proportion: null         # source: <reference #>
-  # bet_size_variability_window: null    # source: <reference #>
-  # frequency_variability_window: null   # source: <reference #>
+  # Triggers T1-T5 follow the "Rule-based labelling" cell in
+  # notebooks/00_project_diary.ipynb.
+
+  # T1 Long session: a session longer than this. Length runs from first to last
+  # bet; sessions split after session_gap_minutes (config/features.yaml).
+  # [#1] (ABSG Year Two, Case study 3) lists the GC's slots-evaluation metric
+  # "sessions which last more than 60 minutes": a population metric, not a
+  # per-player trigger.
+  long_session_minutes: 60
+
+  # T2 Long time spent gambling: more than this many active hours in one
+  # player-relative day (gaps between bets in the same session, summed).
+  # Dutch KSA, via [#10]: more than 6 h of gambling in 24 h.
+  daily_active_hours: 6
+
+  # T3 Extremely heavy loss: net loss (stakes - payouts) in GBP of this much or
+  # more in any rolling 30 days. [#1] (footnote 76) recalls ABSG's Year One
+  # recommendation that operators publish customers "losing more than £500 per
+  # month" (transparency figure). Also #17's trigger from Aug 2024 to Feb 2025.
+  extreme_loss_gbp_30d: 500
+
+  # T4 Heavy loss: the same measure, lower bar. [#17] UKGC SR 3.4.4 triggers a
+  # financial vulnerability check when deposits minus withdrawals exceed £150
+  # per rolling 30 days (from Feb 2025); with no player account that is net
+  # loss here. Every T3 player is also a T4 player.
+  heavy_loss_gbp_30d: 150
+
+  # A stricter money value, for sensitivity analysis only.
+  net_loss_gbp_30d_sensitivity: [1000]
+
+  # T5 Top 5% gamblers: strictly above this percentile of total ETH wagered
+  # (#16, after LaBrie et al. 2008): 389.41 ETH, 518 players. Involvement, not
+  # harm (#8). [#1] footnote 76: Nordic operators must report losses of the top
+  # 5% of spenders.
+  top_wagered_percentile: 95
+
+  # Not a trigger, reported only. [#11] "7 or more gambling activities": every
+  # bet here is the same activity type (online casino dice/coin-flip/roll
+  # games), so distinct games are not activities in #11's sense.
+  many_activities: 7
+
+# Second denominator in reports/03_markers_summary.json: the candidate
+# minimum-activity cohort from the EDA (TASKS.md step 1).
+cohort_min_bets: 30
+
+# Share of all players a labelling rule should flag: 4.5% PGSI 8+ among
+# past-year gamblers [#6]; 8.5% among online slots/casino/bingo players
+# (GC page linked from [#5]).
+expected_positive_rate: [0.04, 0.09]

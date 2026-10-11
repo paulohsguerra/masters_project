@@ -1,0 +1,280 @@
+{
+  "players": 10357,
+  "cohort_min_bets": 30,
+  "cohort_players": 3658,
+  "markers": {
+    "t1": {
+      "all": {
+        "players": 3668,
+        "share": 0.3542
+      },
+      "cohort": {
+        "players": 3187,
+        "share": 0.8712
+      }
+    },
+    "t2": {
+      "all": {
+        "players": 1151,
+        "share": 0.1111
+      },
+      "cohort": {
+        "players": 1151,
+        "share": 0.3147
+      }
+    },
+    "t3": {
+      "all": {
+        "players": 1822,
+        "share": 0.1759
+      },
+      "cohort": {
+        "players": 1370,
+        "share": 0.3745
+      }
+    },
+    "t4": {
+      "all": {
+        "players": 3007,
+        "share": 0.2903
+      },
+      "cohort": {
+        "players": 2141,
+        "share": 0.5853
+      }
+    },
+    "t5": {
+      "all": {
+        "players": 518,
+        "share": 0.05
+      },
+      "cohort": {
+        "players": 502,
+        "share": 0.1372
+      }
+    }
+  },
+  "no_marker": {
+    "all": {
+      "players": 5739,
+      "share": 0.5541
+    },
+    "cohort": {
+      "players": 260,
+      "share": 0.0711
+    }
+  },
+  "rules": {
+    "t3 or t2 or (t5 and t1)": {
+      "all": {
+        "players": 2402,
+        "share": 0.2319
+      },
+      "cohort": {
+        "players": 1949,
+        "share": 0.5328
+      }
+    },
+    "t3 and t1": {
+      "all": {
+        "players": 1323,
+        "share": 0.1277
+      },
+      "cohort": {
+        "players": 1261,
+        "share": 0.3447
+      }
+    },
+    ">= 3 of t1, t2, t3, t5": {
+      "all": {
+        "players": 781,
+        "share": 0.0754
+      },
+      "cohort": {
+        "players": 776,
+        "share": 0.2121
+      }
+    },
+    "t3 and (t2 or t5)": {
+      "all": {
+        "players": 752,
+        "share": 0.0726
+      },
+      "cohort": {
+        "players": 740,
+        "share": 0.2023
+      }
+    },
+    "t3 and t2": {
+      "all": {
+        "players": 582,
+        "share": 0.0562
+      },
+      "cohort": {
+        "players": 582,
+        "share": 0.1591
+      }
+    },
+    "t4 and t2": {
+      "all": {
+        "players": 823,
+        "share": 0.0795
+      },
+      "cohort": {
+        "players": 823,
+        "share": 0.225
+      }
+    },
+    "all of t1, t2, t3, t5": {
+      "all": {
+        "players": 287,
+        "share": 0.0277
+      },
+      "cohort": {
+        "players": 287,
+        "share": 0.0785
+      }
+    }
+  },
+  "overlaps": {
+    "t1 and t2": 1151,
+    "t1 and t3": 1323,
+    "t1 and t4": 2061,
+    "t1 and t5": 497,
+    "t2 and t3": 582,
+    "t2 and t4": 823,
+    "t2 and t5": 332,
+    "t3 and t4": 1822,
+    "t3 and t5": 457,
+    "t4 and t5": 481
+  },
+  "t1_long_session": {
+    "sessions": 80872,
+    "share_sessions_long": 0.2831,
+    "median_session_minutes": 19.7,
+    "median_session_minutes_multi_bet": 35.4,
+    "players_ge2_long_sessions": 2155,
+    "players_half_sessions_long": 1756
+  },
+  "t2_long_time_gambling": {
+    "players_single_session_over_limit": 671
+  },
+  "t3_t4_net_loss": {
+    "total_net_loss_gbp": 4122879.0,
+    "levels": {
+      "gbp_150": {
+        "rolling_30d": {
+          "all": {
+            "players": 3007,
+            "share": 0.2903
+          },
+          "cohort": {
+            "players": 2141,
+            "share": 0.5853
+          }
+        },
+        "rolling_30d and t2": {
+          "all": {
+            "players": 823,
+            "share": 0.0795
+          },
+          "cohort": {
+            "players": 823,
+            "share": 0.225
+          }
+        },
+        "calendar_month_players": 2337
+      },
+      "gbp_500": {
+        "rolling_30d": {
+          "all": {
+            "players": 1822,
+            "share": 0.1759
+          },
+          "cohort": {
+            "players": 1370,
+            "share": 0.3745
+          }
+        },
+        "rolling_30d and t2": {
+          "all": {
+            "players": 582,
+            "share": 0.0562
+          },
+          "cohort": {
+            "players": 582,
+            "share": 0.1591
+          }
+        },
+        "calendar_month_players": 1430
+      },
+      "gbp_1000": {
+        "rolling_30d": {
+          "all": {
+            "players": 1284,
+            "share": 0.124
+          },
+          "cohort": {
+            "players": 992,
+            "share": 0.2712
+          }
+        },
+        "rolling_30d and t2": {
+          "all": {
+            "players": 434,
+            "share": 0.0419
+          },
+          "cohort": {
+            "players": 434,
+            "share": 0.1186
+          }
+        },
+        "calendar_month_players": 1034
+      }
+    },
+    "fixed_rate": {
+      "t3": {
+        "mean": {
+          "eth_gbp": 147.22,
+          "players": 1854,
+          "differ_from_daily": 218
+        },
+        "min": {
+          "eth_gbp": 65.96,
+          "players": 1273,
+          "differ_from_daily": 551
+        },
+        "max": {
+          "eth_gbp": 316.27,
+          "players": 2563,
+          "differ_from_daily": 741
+        }
+      },
+      "t4": {
+        "mean": {
+          "eth_gbp": 147.22,
+          "players": 2994,
+          "differ_from_daily": 279
+        },
+        "min": {
+          "eth_gbp": 65.96,
+          "players": 2199,
+          "differ_from_daily": 810
+        },
+        "max": {
+          "eth_gbp": 316.27,
+          "players": 4127,
+          "differ_from_daily": 1120
+        }
+      }
+    }
+  },
+  "t5_top_wagered": {
+    "cutoff_eth": 389.41,
+    "cutoff_gbp": 54479.0
+  },
+  "many_activities": {
+    "distinct_games": 9,
+    "players_at_or_above": 15
+  }
+}

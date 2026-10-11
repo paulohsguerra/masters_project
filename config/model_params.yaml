@@ -15,7 +15,34 @@ svm:               # Objective 3 — classifier
 
 evaluation:        # Objective 4
   primary_metric: pr_auc          # PRAUC over AUROC (severe imbalance)
-  cv: time_series_split           # leakage-free temporal splits
-  n_splits: null
+  # The unit is the player. Each player is assigned once to train or test (and
+  # to a CV fold), stratified on their full-history trigger pattern; every
+  # prediction-point row inherits its player's set and fold. Time is handled by
+  # the player-aligned clock: a row's features use only bets up to its
+  # landmark, and its label only the days after it.
+  # Build: python -m src.evaluation.split (notebooks/02_train_test_split.ipynb)
+  cv: stratified_k_fold
+  n_splits: 5
   target_prauc_band: [0.55, 0.75]
   report_by_segment: true         # precision/recall/PRAUC per player segment
+  split:
+    seed: 42
+    test_size: 0.2
+    # Trigger patterns with fewer players than this are merged, first into
+    # "number of triggers", then into "any trigger".
+    min_group: 5
+    # Prediction points: the end of the player's k-th active day (a 24 h day,
+    # counted from the first bet, with at least one bet). Sándor & Bakó (2024)
+    # [#14] count days the same way, by days with a bet.
+    landmarks_active_days: [1, 2, 3, 5, 10]
+    # Label windows: the next h elapsed days after the landmark day. 7 is the
+    # outcome week of #14; 30 matches the 30-day loss triggers T3/T4 (#1, #17).
+    horizons_days: [7, 30]
+    # Players whose first bet falls this close to the data start may have
+    # gambled before it (Etheroll was already live), so their day 1 may not be
+    # their first. They are left out of the prediction-point rows.
+    left_censor_days: 30
+    exclude_left_censored: true
+    # Andersson et al. (2025) [#2]: training variants that drop each player's
+    # bets in the last 30/60/90 days before their own last bet.
+    andersson_truncation_days: [30, 60, 90]
