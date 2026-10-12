@@ -128,9 +128,19 @@ def quantities(indexed: pd.DataFrame, long_session_minutes: float) -> pd.DataFra
     return q
 
 
-def flags(q: pd.DataFrame, t: dict) -> pd.DataFrame:
-    """Triggers t1-t5 from ``quantities`` and the ``thresholds`` config block."""
-    cutoff = np.percentile(q["total_wagered"], t["top_wagered_percentile"])
+def top_wagered_cutoff(total_wagered: pd.Series, t: dict) -> float:
+    """The t5 cutoff: the ``top_wagered_percentile``-th percentile of ``total_wagered``."""
+    return float(np.percentile(total_wagered, t["top_wagered_percentile"]))
+
+
+def flags(q: pd.DataFrame, t: dict, t5_cutoff: float | None = None) -> pd.DataFrame:
+    """Triggers t1-t5 from ``quantities`` and the ``thresholds`` config block.
+
+    t1-t4 are fixed thresholds. t5 is relative: by default its cutoff is taken
+    from the players in ``q``. Pass ``t5_cutoff`` to apply a cutoff fitted
+    elsewhere (e.g. on training players only, ``src/evaluation/split.py``).
+    """
+    cutoff = top_wagered_cutoff(q["total_wagered"], t) if t5_cutoff is None else t5_cutoff
     loss = q["max_net_loss_gbp_30d"]
     return pd.DataFrame(
         {
@@ -141,6 +151,26 @@ def flags(q: pd.DataFrame, t: dict) -> pd.DataFrame:
             "t5": q["total_wagered"] > cutoff,
         }
     )
+
+
+def rule_labels(df: pd.DataFrame, prefix: str = "") -> pd.DataFrame:
+    """Every label built from a t1..t5 block (columns ``<prefix>t1``..``<prefix>t5``).
+
+    Returns the five triggers, every ``RULES`` rule, ``any rule`` (their union)
+    and ``any trigger``. A row with any NA trigger gets NA throughout.
+    """
+    t = df[[f"{prefix}{m}" for m in MARKERS]].copy()
+    t.columns = MARKERS
+    na = t.isna().any(axis=1)
+    t = t.fillna(False).astype(bool)
+    out = t.copy()
+    for name, rule in RULES.items():
+        out[name] = rule(t)
+    out["any rule"] = out[list(RULES)].any(axis=1)
+    out["any trigger"] = t.any(axis=1)
+    out = out.astype("boolean")
+    out[na.to_numpy()] = pd.NA
+    return out
 
 
 def _count(mask: pd.Series) -> dict:

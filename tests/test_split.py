@@ -1,9 +1,10 @@
 """Unit tests for src/evaluation/split on small hand-built bet tables."""
+import numpy as np
 import pandas as pd
 
 from src.data.eth_gbp import add_gbp
 from src.evaluation import split
-from src.features.common import index_bets
+from src.labelling import markers
 
 THRESHOLDS = {
     "long_session_minutes": 60,
@@ -11,6 +12,19 @@ THRESHOLDS = {
     "extreme_loss_gbp_30d": 500,
     "heavy_loss_gbp_30d": 150,
     "top_wagered_percentile": 95,
+}
+
+DESIGN = {
+    "seed": 1,
+    "test_size": 0.2,
+    "sample_days": 21,
+    "observation_active_days": [1, 3],
+    "outcome_active_days": [4, 10],
+    "min_bets": 3,
+    "left_censor_days": 0,
+    "left_censor_sensitivity_days": [0],
+    "activity_tier_edges": [3],
+    "min_group": 7,
 }
 
 
@@ -26,103 +40,86 @@ def bets(rows, gbp_per_eth=100.0):
     return add_gbp(df, pd.Series(gbp_per_eth, index=days))
 
 
-def prepared(rows, ks, horizons, left_censor_days=0):
-    """Player table, aligned bets, landmark rows and full-history index for ``rows``."""
-    b = bets(rows)
-    players = split.player_table(b, THRESHOLDS, 60, left_censor_days)
-    aligned = split.align_time(b)
-    lm = split.landmarks(aligned, players, ks, horizons, exclude_left_censored=False)
-    return players, aligned, lm, index_bets(split.to_clock(aligned), 60)
+def clocked(rows, design=DESIGN):
+    clock = split.player_clock(bets(rows), 60)
+    clock["window"] = split.windows(clock, design)
+    return clock
 
 
-def test_align_time_starts_each_player_at_zero_and_keeps_days():
-    b = bets(
+def on_dates(player, dates, bet=0.1, payout=0.1):
+    """One bet at 10:00 on each of ``dates`` (day numbers in January 2019)."""
+    return [(player, f"2019-01-{d:02d} 10:00", bet, payout) for d in dates]
+
+
+def test_days_are_utc_dates_from_the_first_bet():
+    c = clocked(
         [
-            ("a", "2019-01-01 10:00", 1.0, 0.0),
-            ("a", "2019-01-01 10:15", 1.0, 0.0),
-            ("a", "2019-01-03 09:00", 1.0, 0.0),  # 47 h after the first bet: day 2
-            ("b", "2019-02-01 00:00", 1.0, 0.0),
+            ("a", "2019-01-01 23:00", 0.1, 0.0),
+            ("a", "2019-01-02 01:00", 0.1, 0.0),  # 2 h later, but the next date
+            ("a", "2019-01-05 10:00", 0.1, 0.0),
         ]
     )
-    a = split.align_time(b)
-    assert "bet_time" not in a and "payout_time" not in a
-    assert a.groupby("player_id")["t_rel"].min().eq(pd.Timedelta(0)).all()
-    assert a.loc[a["player_id"] == "a", "t_rel_minutes"].tolist() == [0, 15, 47 * 60]
-    # Same player-relative days as the calendar-based index
-    assert a["day"].tolist() == index_bets(b, 60)["day"].tolist()
-    assert a.loc[a["player_id"] == "a", "active_day"].tolist() == [1, 1, 2]
+    assert c["t_rel"].min() == pd.Timedelta(0)
+    assert c["sample_day"].tolist() == [1, 2, 5]
+    assert c["active_day"].tolist() == [1, 2, 3]
+    assert c["day"].tolist() == [1, 1, 4]  # T2's 24 h day from the first bet
 
 
-def test_landmarks_follow_active_days_and_split_before_from_after():
-    players, aligned, lm, _ = prepared(
-        [
-            ("p", "2019-01-01 10:00", 0.1, 0.0),  # day 1
-            ("p", "2019-01-02 11:00", 0.1, 0.0),  # day 2
-            ("p", "2019-01-09 12:00", 0.1, 0.0),  # day 9
-            ("z", "2019-03-01 00:00", 0.1, 0.0),  # extends the data end
-        ],
-        ks=[1, 2, 3],
-        horizons=[7],
+def test_windows_are_active_days_inside_the_21_day_sample():
+    c = clocked(on_dates("p", [1, 2, 3, 10, 22]) + on_dates("q", range(1, 12)))
+    p = c[c["player_id"] == "p"]
+    # The 5th active day (date 22) is past the 21-day sample.
+    assert p["window"].tolist() == ["observation"] * 3 + ["outcome", "outside"]
+    q = c[c["player_id"] == "q"]
+    assert q["window"].tolist() == ["observation"] * 3 + ["outcome"] * 7 + ["outside"]
+
+
+def test_player_table_cohort_rules():
+    rows = (
+        on_dates("early", [1, 2, 3, 4])            # first bet on the data start
+        + on_dates("two_bets", [5, 6])              # too few bets
+        + on_dates("stayer", [10, 11, 12, 13])      # a 4th active day
+        + on_dates("leaver", [10, 11, 11, 12])      # 3 active days only
+        + on_dates("late", [25, 26, 27])            # sample runs past the data end
+        + [("z", "2019-02-05 10:00", 0.1, 0.1)]     # last bet in the data
     )
-    p = lm[lm["player_id"] == "p"].set_index("k")
-    assert p["landmark_day"].tolist() == [1, 2, 9]
-    assert p["h7__complete"].all()
+    t = split.player_table(clocked(rows), DESIGN | {"left_censor_days": 3})
+    assert t.loc["early", "eligible"] and t.loc["early", "left_censored"] and not t.loc["early", "cohort"]
+    assert not t.loc["two_bets", "eligible"]
+    assert t.loc["stayer", "cohort"] and t.loc["stayer", "stayed"]
+    assert t.loc["leaver", "cohort"] and not t.loc["leaver", "stayed"]
+    assert not t.loc["late", "sample_complete"] and not t.loc["late", "eligible"]
 
-    row = lm[(lm["player_id"] == "p") & (lm["k"] == 2)]
-    assert split.bets_after(row, aligned, 7)["day"].tolist() == [9]  # days 3-9
-    assert split.bets_before(row, aligned)["day"].tolist() == [1, 2]
 
-
-def test_window_triggers_use_only_the_label_window():
-    players, aligned, lm, indexed = prepared(
-        [
-            # a: £600 loss on day 1 (before the k=1 landmark), small bet on day 3
-            ("a", "2019-01-01 10:00", 6.0, 0.0),
-            ("a", "2019-01-03 10:00", 0.1, 0.1),
-            # b: small bet on day 1, £600 loss on day 5 (inside days 2-8)
-            ("b", "2019-01-01 10:00", 0.1, 0.1),
-            ("b", "2019-01-05 10:00", 6.0, 0.0),
-            # c: starts 2 days before the data ends, so its 7-day window is cut off
-            ("c", "2019-01-28 10:00", 0.1, 0.0),
-            ("c", "2019-01-30 10:00", 0.1, 0.0),
-        ],
-        ks=[1],
-        horizons=[7],
+def test_outcome_triggers_use_only_the_outcome_window():
+    rows = (
+        # a: £600 loss on active day 1, small bets on days 2-4
+        [("a", "2019-01-01 10:00", 6.0, 0.0)] + on_dates("a", [2, 3, 4])
+        # b: small bets on days 1-3, £600 loss on active day 4
+        + on_dates("b", [1, 2, 3]) + [("b", "2019-01-04 10:00", 6.0, 0.0)]
     )
-    t = split.window_triggers(lm, indexed, 7, THRESHOLDS).join(lm[["player_id"]]).set_index("player_id")
-    assert not t.loc["a", "h7__t3"] and t.loc["a", "h7__returned"]
-    assert t.loc["b", "h7__t3"]
-    assert t.loc[["c"]].isna().all(axis=None)
+    c = clocked(rows)
+    q = split.outcome_quantities(c, pd.Index(["a", "b"]), THRESHOLDS)
+    f = markers.flags(q, THRESHOLDS)
+    assert not f.loc["a", "t3"] and f.loc["b", "t3"]
+    # Deleting the observation bets leaves the outcome quantities unchanged.
+    later = c[c["window"] != "observation"]
+    pd.testing.assert_frame_equal(split.outcome_quantities(later, pd.Index(["a", "b"]), THRESHOLDS), q)
 
 
-def test_left_censored_only_near_the_data_start():
-    b = bets([("early", "2019-01-01 10:00", 0.1, 0.0), ("late", "2019-02-15 10:00", 0.1, 0.0)])
-    players = split.player_table(b, THRESHOLDS, 60, left_censor_days=30)
-    assert players.loc["early", "left_censored"] and not players.loc["late", "left_censored"]
+def test_aligned_bets_carry_no_calendar_times():
+    a = split.aligned(clocked(on_dates("p", [1, 2, 3, 4])))
+    assert not set(split.CALENDAR) & set(a.columns)
+    assert {"t_rel", "sample_day", "active_day", "window"} <= set(a.columns)
 
 
-def test_truncate_recent_cuts_from_each_players_own_last_bet():
-    aligned = split.align_time(
-        bets(
-            [
-                ("long", "2019-01-01 00:00", 0.1, 0.0),
-                ("long", "2019-01-11 00:00", 0.1, 0.0),
-                ("long", "2019-02-20 00:00", 0.1, 0.0),  # last bet, day 50
-                ("short", "2019-01-01 00:00", 0.1, 0.0),
-                ("short", "2019-01-06 00:00", 0.1, 0.0),  # active for 5 days only
-            ]
-        )
-    )
-    kept = split.truncate_recent(aligned, 30)
-    assert kept["t_rel"].dt.days.tolist() == [0, 10]  # up to day 50 - 30
-    assert set(kept["player_id"]) == {"long"}
-
-
-def test_stratify_key_merges_rare_patterns():
-    patterns = ["00000"] * 20 + ["10110"] * 6 + ["10000"] * 3 + ["01000"] * 3 + ["11110"] * 3 + ["11111"] * 2
-    t = pd.DataFrame([[c == "1" for c in p] for p in patterns], columns=["t1", "t2", "t3", "t4", "t5"])
-    key = split.stratify_key(t, min_group=5)
-    assert key.value_counts().to_dict() == {"00000": 20, "10110": 6, "n1": 6, "any": 5}
+def test_activity_tier_and_stratify_key_pool_rare_combinations():
+    tier = split.activity_tier(pd.Series([1, 3, 4, 12]), [3])
+    assert tier.tolist() == ["1-3", "1-3", "4+", "4+"]
+    patterns = ["0000"] * 20 + ["1011"] * 8 + ["1000"] * 4 + ["1111"] * 3
+    t = pd.DataFrame([[c == "1" for c in p] for p in patterns], columns=split.FIXED)
+    key = split.stratify_key(t, pd.Series("4+", index=t.index), min_group=7)
+    assert key.value_counts().to_dict() == {"0000|4+": 20, "1011|4+": 8, "rare": 7}
 
 
 def test_assign_splits_is_stratified_deterministic_and_disjoint():
@@ -137,29 +134,30 @@ def test_assign_splits_is_stratified_deterministic_and_disjoint():
     assert per_fold.between(3, 4).all()
 
 
-def test_rule_labels_keep_na_rows_na():
-    t = pd.DataFrame(
-        {"t1": [True, pd.NA], "t2": [True, pd.NA], "t3": [True, pd.NA], "t4": [True, pd.NA], "t5": [False, pd.NA]},
-        dtype="boolean",
-    )
-    labels = split.rule_labels(t)
-    assert labels.iloc[0]["t3 and t2"] and labels.iloc[0]["any rule"] and labels.iloc[0]["any trigger"]
-    assert not labels.iloc[0]["all of t1, t2, t3, t5"]
-    assert labels.iloc[1].isna().all()
+def _cohort_rows(test_wager_scale=1.0, test_players=()):
+    """40 stayers with outcome wagers 1..40 ETH (no losses) and 20 leavers."""
+    rows = []
+    for i in range(40):
+        pid = f"s{i:02d}"
+        w = (i + 1) * (test_wager_scale if pid in test_players else 1.0)
+        rows += on_dates(pid, [10, 11, 12]) + [(pid, "2019-01-13 10:00", w, w)]
+    for i in range(20):
+        rows += on_dates(f"l{i:02d}", [10, 11, 12])
+    return rows + [("z", "2019-03-01 10:00", 0.1, 0.1)]
 
 
-def test_label_window_ignores_bets_before_the_landmark():
-    h = 7
-    rows = [
-        ("a", "2019-01-01 10:00", 6.0, 0.0),
-        ("a", "2019-01-01 10:30", 2.0, 0.0),
-        ("a", "2019-01-04 10:00", 6.0, 0.0),
-        ("b", "2019-01-01 09:00", 0.1, 0.0),
-        ("b", "2019-01-03 09:00", 0.1, 0.0),
-        ("z", "2019-02-20 00:00", 0.1, 0.0),
-    ]
-    players, aligned, lm, indexed = prepared(rows, ks=[1], horizons=[h])
-    full = split.window_triggers(lm, indexed, h, THRESHOLDS)
-    # Delete every bet up to the landmark day; the label must not change.
-    later = indexed[indexed["day"] > indexed["player_id"].map(lm.set_index("player_id")["landmark_day"])]
-    assert split.window_triggers(lm, later, h, THRESHOLDS).equals(full)
+def test_t5_cutoff_is_fitted_on_training_stayers_only():
+    cfg = {"n_splits": 5, "split": DESIGN}
+    _, players, summary = split.build(bets(_cohort_rows()), cfg, THRESHOLDS, 60)
+    train_stayers = players.index[players["set"].eq("train") & players["stayed"]]
+    wagers = {f"s{i:02d}": i + 1.0 for i in range(40)}
+    expected = np.percentile([wagers[p] for p in train_stayers], 95)
+    assert summary["t5_cutoff_eth"]["train_stayers"] == round(expected, 4)
+
+    # Making the test players' wagers huge does not move the cutoff.
+    test_stayers = tuple(players.index[players["set"].eq("test") & players["stayed"]])
+    _, players2, summary2 = split.build(bets(_cohort_rows(1000.0, test_stayers)), cfg, THRESHOLDS, 60)
+    assert players2["set"].equals(players["set"])
+    assert summary2["t5_cutoff_eth"]["train_stayers"] == summary["t5_cutoff_eth"]["train_stayers"]
+    assert players2.loc[list(test_stayers), "outcome_t5"].all()
+    assert not players2.loc[players2["stayed"].eq(False) & players2["eligible"], "outcome_t5"].any()

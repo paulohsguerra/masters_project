@@ -110,29 +110,37 @@ Riskiest, most novel part.
       (`class_weight='balanced'` and/or `imbalanced-learn`); calibrate scores.
 
 ## 5. Evaluation (Objective 4) → `src/evaluation/`  `[ ]`
-- [x] Train/test split and CV folds, made **before** labelling (2026-10-11):
+- [x] Train/test split and CV folds (2026-10-11; redesigned 2026-10-12):
       `python -m src.evaluation.split`, `notebooks/02_train_test_split.ipynb`.
-  - The final label = DBSCAN (fitted on train only) triangulated with the
-    triggers, so the split comes first. The triggers are only a hint.
-  - One assignment per player (8,285 train / 2,072 test; 5 folds of 1,657),
-    stratified on the full-history t1..t5 pattern. The largest train–test gap
-    for any trigger or rule is 0.05 pp. Every row inherits its player's set and fold.
-  - Player-aligned clock (`t_rel` since first bet; no calendar times in
-    `bets_aligned.parquet`). Prediction points = end of the k-th active day
-    (k = 1, 2, 3, 5, 10). Label windows = the next 7 / 30 elapsed days.
-    k = 3, 7 d is the #14 analogue.
-  - Andersson et al. [#2] reproduced literally: training drops each player's
-    last 30/60/90 days (1,736 / 1,248 / 961 players keep history). It is
-    circular, so use it to compare the variants only.
-  - 428 left-censored players (first bet within 30 d of the data start) are
-    left out of the prediction-point rows.
+  - Order: rule triggers T1-T4 (fixed thresholds) -> split -> everything fitted
+    (T5 cutoff, rule choice, scaler, DBSCAN, SVM) on training players only.
+  - Design = Sándor & Bakó [#14] on each player's own clock: a day is a UTC
+    date; the sample is the 21 days from the first observed bet; features from
+    active days 1-3, labels from active days 4-10 inside the sample. `stayed` =
+    #14's `label_stay`; non-stayers get every trigger False (#14's
+    `label_addict = FALSE`). One row per player.
+  - Cohort: sample inside the data, >= 3 bets in it, not left-censored (30 d):
+    6,811 players (1,609 stayed, 23.6%). Train 5,445 / test 1,366; 5 folds.
+    The 280 left-censored eligible players also get a set, so the margin can
+    vary (0/30/60 d sensitivity in the notebook).
+  - Stratified on the outcome T1-T4 pattern x stayed. Chosen over 30 seeds
+    against no stratification, the pattern alone and finer activity tiers.
+    Largest train-test gap over the cohort: 0.49 pp (stayed); any rule 0.10 pp.
+  - T5 cutoff fitted on training stayers: 826.8 ETH (791.6 if test included).
+  - Andersson et al. [#2] design removed (circular with rule labels).
   - No calendar out-of-time test (user decision). This is a limitation.
-- [ ] Leakage in the next steps: features from `split.bets_before` only; fit
-      the scaler and DBSCAN on `set == "train"` only; tune with
+- [ ] Step 3: choose the labelling rule from the **training-player** rates
+      (notebook section 6.1, `rule_rates_train` in `reports/04_splits_summary.json`).
+      If a threshold or the session gap changes, rerun the split first.
+- [ ] Rebuild `src/features/player_features.py` on the split's windows (it still
+      uses 24 h days 1-3 / 4-10).
+- [ ] Leakage in the next steps: features from the `observation` window only;
+      fit the scaler and DBSCAN on `set == "train"` only; tune with
       `PredefinedSplit(fold)`. Verify before trusting any number.
 - [ ] Report PRAUC (primary) + precision/recall by player segment, with
-      player-level bootstrap CIs. Rows from one player are correlated, and at
-      k = 10 there are only ~160 test rows.
+      player-level bootstrap CIs: on the whole cohort (#14's framing) and on
+      stayers only (risk given return). Only 328 test players stayed.
+- [ ] Rerun the headline PRAUC with left-censoring margins of 0 / 30 / 60 days.
 - [ ] Compare vs three baselines (note Andersson et al. use operator labels +
       ROC/F1, a weaker comparator than Sándor & Bakó).
 

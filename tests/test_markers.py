@@ -122,3 +122,28 @@ def test_t2_marker():
     f = markers.flags(q, CFG["thresholds"])
     assert q.loc["p", "max_daily_active_hours"] == pytest.approx(7.0)
     assert f.loc["p", "t2"]
+
+
+def test_t5_uses_a_cutoff_fitted_elsewhere():
+    q = pd.DataFrame(
+        {
+            "n_long_sessions": [0, 0, 0],
+            "max_daily_active_hours": [0.0, 0.0, 0.0],
+            "max_net_loss_gbp_30d": [0.0, 0.0, 0.0],
+            "total_wagered": [1.0, 2.0, 3.0],
+        },
+        index=["x", "y", "z"],
+    )
+    assert markers.flags(q, CFG["thresholds"])["t5"].tolist() == [False, False, True]  # median of q: 2.0
+    assert markers.flags(q, CFG["thresholds"], t5_cutoff=0.5)["t5"].tolist() == [True, True, True]
+
+
+def test_rule_labels_keep_na_rows_na():
+    t = pd.DataFrame(
+        {"t1": [True, pd.NA], "t2": [True, pd.NA], "t3": [True, pd.NA], "t4": [True, pd.NA], "t5": [False, pd.NA]},
+        dtype="boolean",
+    )
+    labels = markers.rule_labels(t)
+    assert labels.iloc[0]["t3 and t2"] and labels.iloc[0]["any rule"] and labels.iloc[0]["any trigger"]
+    assert not labels.iloc[0]["all of t1, t2, t3, t5"]
+    assert labels.iloc[1].isna().all()
