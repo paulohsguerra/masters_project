@@ -20,6 +20,16 @@ project:
     observation: [1, 3]
     outcome: [4, 10]
 
+# --- The SVM's inputs (src/features/observation.py) -------------------------
+# Features from each player's observation window: active days 1-3 inside the
+# 21-day sample (config/model_params.yaml, evaluation.split).
+observation:
+  # Chasing, after Auer & Griffiths (2023): metric 1 needs sessions with at
+  # least this many bets (as the paper); metric 2, moved down to bets, needs at
+  # least this many pairs of consecutive bets for a player.
+  min_session_bets: 3
+  min_pairs: 10
+
 # --- Replication of Auer & Griffiths (2024) [#3] -----------------------------
 auer_griffiths_2024:
   # Paper: cluster on Jan-Mar 2023, apply to Apr-Jun 2023 for stability.

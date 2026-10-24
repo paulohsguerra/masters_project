@@ -1,0 +1,737 @@
+{
+  "label": "the rule (q = 100%)",
+  "players": 1877,
+  "base_rate": 0.1859,
+  "feature_sets": {
+    "behaviour": {
+      "role": "main",
+      "features": 12,
+      "per_fold": [
+        {
+          "fold": 0,
+          "model": "linear SVM",
+          "reached_day3": 0.4387,
+          "stayers": 0.5366
+        },
+        {
+          "fold": 0,
+          "model": "linear SVM + squares",
+          "reached_day3": 0.4146,
+          "stayers": 0.4936
+        },
+        {
+          "fold": 0,
+          "model": "linear SVM + all degree-2 terms",
+          "reached_day3": 0.4229,
+          "stayers": 0.4883
+        },
+        {
+          "fold": 0,
+          "model": "RBF SVM",
+          "reached_day3": 0.4457,
+          "stayers": 0.5323
+        },
+        {
+          "fold": 0,
+          "model": "polynomial SVM (degree 2)",
+          "reached_day3": 0.4521,
+          "stayers": 0.5417
+        },
+        {
+          "fold": 0,
+          "model": "gradient boosting",
+          "reached_day3": 0.4637,
+          "stayers": 0.5563
+        },
+        {
+          "fold": 1,
+          "model": "linear SVM",
+          "reached_day3": 0.4516,
+          "stayers": 0.5552
+        },
+        {
+          "fold": 1,
+          "model": "linear SVM + squares",
+          "reached_day3": 0.4447,
+          "stayers": 0.5644
+        },
+        {
+          "fold": 1,
+          "model": "linear SVM + all degree-2 terms",
+          "reached_day3": 0.42,
+          "stayers": 0.5249
+        },
+        {
+          "fold": 1,
+          "model": "RBF SVM",
+          "reached_day3": 0.4591,
+          "stayers": 0.5776
+        },
+        {
+          "fold": 1,
+          "model": "polynomial SVM (degree 2)",
+          "reached_day3": 0.4665,
+          "stayers": 0.5761
+        },
+        {
+          "fold": 1,
+          "model": "gradient boosting",
+          "reached_day3": 0.4067,
+          "stayers": 0.5305
+        },
+        {
+          "fold": 2,
+          "model": "linear SVM",
+          "reached_day3": 0.4598,
+          "stayers": 0.5647
+        },
+        {
+          "fold": 2,
+          "model": "linear SVM + squares",
+          "reached_day3": 0.4743,
+          "stayers": 0.5882
+        },
+        {
+          "fold": 2,
+          "model": "linear SVM + all degree-2 terms",
+          "reached_day3": 0.446,
+          "stayers": 0.5431
+        },
+        {
+          "fold": 2,
+          "model": "RBF SVM",
+          "reached_day3": 0.4319,
+          "stayers": 0.5416
+        },
+        {
+          "fold": 2,
+          "model": "polynomial SVM (degree 2)",
+          "reached_day3": 0.4612,
+          "stayers": 0.5636
+        },
+        {
+          "fold": 2,
+          "model": "gradient boosting",
+          "reached_day3": 0.3795,
+          "stayers": 0.4698
+        },
+        {
+          "fold": 3,
+          "model": "linear SVM",
+          "reached_day3": 0.4214,
+          "stayers": 0.5631
+        },
+        {
+          "fold": 3,
+          "model": "linear SVM + squares",
+          "reached_day3": 0.4476,
+          "stayers": 0.5795
+        },
+        {
+          "fold": 3,
+          "model": "linear SVM + all degree-2 terms",
+          "reached_day3": 0.4271,
+          "stayers": 0.5768
+        },
+        {
+          "fold": 3,
+          "model": "RBF SVM",
+          "reached_day3": 0.4579,
+          "stayers": 0.6055
+        },
+        {
+          "fold": 3,
+          "model": "polynomial SVM (degree 2)",
+          "reached_day3": 0.4391,
+          "stayers": 0.5761
+        },
+        {
+          "fold": 3,
+          "model": "gradient boosting",
+          "reached_day3": 0.4545,
+          "stayers": 0.5941
+        },
+        {
+          "fold": 4,
+          "model": "linear SVM",
+          "reached_day3": 0.412,
+          "stayers": 0.524
+        },
+        {
+          "fold": 4,
+          "model": "linear SVM + squares",
+          "reached_day3": 0.4017,
+          "stayers": 0.5094
+        },
+        {
+          "fold": 4,
+          "model": "linear SVM + all degree-2 terms",
+          "reached_day3": 0.4384,
+          "stayers": 0.5311
+        },
+        {
+          "fold": 4,
+          "model": "RBF SVM",
+          "reached_day3": 0.4126,
+          "stayers": 0.5287
+        },
+        {
+          "fold": 4,
+          "model": "polynomial SVM (degree 2)",
+          "reached_day3": 0.4243,
+          "stayers": 0.5263
+        },
+        {
+          "fold": 4,
+          "model": "gradient boosting",
+          "reached_day3": 0.4249,
+          "stayers": 0.5324
+        }
+      ],
+      "summary": {
+        "linear SVM": {
+          "reached_day3_mean": 0.4367,
+          "reached_day3_std": 0.02,
+          "stayers_mean": 0.5487,
+          "stayers_std": 0.0178,
+          "gain_over_linear": 0.0,
+          "folds_higher": 0.0
+        },
+        "linear SVM + squares": {
+          "reached_day3_mean": 0.4366,
+          "reached_day3_std": 0.0288,
+          "stayers_mean": 0.547,
+          "stayers_std": 0.0428,
+          "gain_over_linear": -0.0001,
+          "folds_higher": 2.0
+        },
+        "linear SVM + all degree-2 terms": {
+          "reached_day3_mean": 0.4309,
+          "reached_day3_std": 0.0109,
+          "stayers_mean": 0.5328,
+          "stayers_std": 0.032,
+          "gain_over_linear": -0.0058,
+          "folds_higher": 2.0
+        },
+        "RBF SVM": {
+          "reached_day3_mean": 0.4414,
+          "reached_day3_std": 0.0195,
+          "stayers_mean": 0.5571,
+          "stayers_std": 0.0332,
+          "gain_over_linear": 0.0048,
+          "folds_higher": 4.0
+        },
+        "polynomial SVM (degree 2)": {
+          "reached_day3_mean": 0.4487,
+          "reached_day3_std": 0.0171,
+          "stayers_mean": 0.5567,
+          "stayers_std": 0.0221,
+          "gain_over_linear": 0.012,
+          "folds_higher": 5.0
+        },
+        "gradient boosting": {
+          "reached_day3_mean": 0.4258,
+          "reached_day3_std": 0.0345,
+          "stayers_mean": 0.5366,
+          "stayers_std": 0.0453,
+          "gain_over_linear": -0.0108,
+          "folds_higher": 3.0
+        }
+      },
+      "chosen": {
+        "linear SVM": [
+          {
+            "C": 0.01
+          },
+          {
+            "C": 0.01
+          },
+          {
+            "C": 0.1
+          },
+          {
+            "C": 0.01
+          },
+          {
+            "C": 0.1
+          }
+        ],
+        "linear SVM + squares": [
+          {
+            "C": 0.001
+          },
+          {
+            "C": 0.1
+          },
+          {
+            "C": 0.01
+          },
+          {
+            "C": 0.01
+          },
+          {
+            "C": 1
+          }
+        ],
+        "linear SVM + all degree-2 terms": [
+          {
+            "C": 0.001
+          },
+          {
+            "C": 0.0001
+          },
+          {
+            "C": 0.001
+          },
+          {
+            "C": 0.001
+          },
+          {
+            "C": 0.0001
+          }
+        ],
+        "RBF SVM": [
+          {
+            "C": 1,
+            "gamma": 0.01
+          },
+          {
+            "C": 1,
+            "gamma": 0.03
+          },
+          {
+            "C": 1,
+            "gamma": 0.03
+          },
+          {
+            "C": 1,
+            "gamma": 0.03
+          },
+          {
+            "C": 100,
+            "gamma": 0.001
+          }
+        ],
+        "polynomial SVM (degree 2)": [
+          {
+            "C": 10,
+            "gamma": 0.003
+          },
+          {
+            "C": 1,
+            "gamma": 0.03
+          },
+          {
+            "C": 1,
+            "gamma": 0.01
+          },
+          {
+            "C": 1,
+            "gamma": 0.01
+          },
+          {
+            "C": 10,
+            "gamma": 0.01
+          }
+        ],
+        "gradient boosting": [
+          {
+            "learning_rate": 0.1,
+            "max_depth": 2,
+            "max_iter": 100,
+            "min_samples_leaf": 50
+          },
+          {
+            "learning_rate": 0.1,
+            "max_depth": 3,
+            "max_iter": 100,
+            "min_samples_leaf": 20
+          },
+          {
+            "learning_rate": 0.03,
+            "max_depth": 3,
+            "max_iter": 100,
+            "min_samples_leaf": 50
+          },
+          {
+            "learning_rate": 0.03,
+            "max_depth": null,
+            "max_iter": 100,
+            "min_samples_leaf": 50
+          },
+          {
+            "learning_rate": 0.03,
+            "max_depth": 2,
+            "max_iter": 100,
+            "min_samples_leaf": 20
+          }
+        ]
+      }
+    },
+    "mirror": {
+      "role": "reference",
+      "features": 14,
+      "per_fold": [
+        {
+          "fold": 0,
+          "model": "linear SVM",
+          "reached_day3": 0.4991,
+          "stayers": 0.6115
+        },
+        {
+          "fold": 0,
+          "model": "linear SVM + squares",
+          "reached_day3": 0.4548,
+          "stayers": 0.5626
+        },
+        {
+          "fold": 0,
+          "model": "linear SVM + all degree-2 terms",
+          "reached_day3": 0.4744,
+          "stayers": 0.579
+        },
+        {
+          "fold": 0,
+          "model": "RBF SVM",
+          "reached_day3": 0.5188,
+          "stayers": 0.6294
+        },
+        {
+          "fold": 0,
+          "model": "polynomial SVM (degree 2)",
+          "reached_day3": 0.5052,
+          "stayers": 0.611
+        },
+        {
+          "fold": 0,
+          "model": "gradient boosting",
+          "reached_day3": 0.4875,
+          "stayers": 0.6097
+        },
+        {
+          "fold": 1,
+          "model": "linear SVM",
+          "reached_day3": 0.5454,
+          "stayers": 0.6906
+        },
+        {
+          "fold": 1,
+          "model": "linear SVM + squares",
+          "reached_day3": 0.5353,
+          "stayers": 0.639
+        },
+        {
+          "fold": 1,
+          "model": "linear SVM + all degree-2 terms",
+          "reached_day3": 0.515,
+          "stayers": 0.6275
+        },
+        {
+          "fold": 1,
+          "model": "RBF SVM",
+          "reached_day3": 0.5476,
+          "stayers": 0.6601
+        },
+        {
+          "fold": 1,
+          "model": "polynomial SVM (degree 2)",
+          "reached_day3": 0.5458,
+          "stayers": 0.6885
+        },
+        {
+          "fold": 1,
+          "model": "gradient boosting",
+          "reached_day3": 0.5144,
+          "stayers": 0.639
+        },
+        {
+          "fold": 2,
+          "model": "linear SVM",
+          "reached_day3": 0.5714,
+          "stayers": 0.6729
+        },
+        {
+          "fold": 2,
+          "model": "linear SVM + squares",
+          "reached_day3": 0.5727,
+          "stayers": 0.6812
+        },
+        {
+          "fold": 2,
+          "model": "linear SVM + all degree-2 terms",
+          "reached_day3": 0.5469,
+          "stayers": 0.6505
+        },
+        {
+          "fold": 2,
+          "model": "RBF SVM",
+          "reached_day3": 0.5407,
+          "stayers": 0.6559
+        },
+        {
+          "fold": 2,
+          "model": "polynomial SVM (degree 2)",
+          "reached_day3": 0.566,
+          "stayers": 0.6752
+        },
+        {
+          "fold": 2,
+          "model": "gradient boosting",
+          "reached_day3": 0.5058,
+          "stayers": 0.6346
+        },
+        {
+          "fold": 3,
+          "model": "linear SVM",
+          "reached_day3": 0.4785,
+          "stayers": 0.5904
+        },
+        {
+          "fold": 3,
+          "model": "linear SVM + squares",
+          "reached_day3": 0.5141,
+          "stayers": 0.6273
+        },
+        {
+          "fold": 3,
+          "model": "linear SVM + all degree-2 terms",
+          "reached_day3": 0.4875,
+          "stayers": 0.6163
+        },
+        {
+          "fold": 3,
+          "model": "RBF SVM",
+          "reached_day3": 0.4871,
+          "stayers": 0.5983
+        },
+        {
+          "fold": 3,
+          "model": "polynomial SVM (degree 2)",
+          "reached_day3": 0.4747,
+          "stayers": 0.5898
+        },
+        {
+          "fold": 3,
+          "model": "gradient boosting",
+          "reached_day3": 0.5263,
+          "stayers": 0.6322
+        },
+        {
+          "fold": 4,
+          "model": "linear SVM",
+          "reached_day3": 0.5068,
+          "stayers": 0.6077
+        },
+        {
+          "fold": 4,
+          "model": "linear SVM + squares",
+          "reached_day3": 0.5076,
+          "stayers": 0.6107
+        },
+        {
+          "fold": 4,
+          "model": "linear SVM + all degree-2 terms",
+          "reached_day3": 0.5112,
+          "stayers": 0.6131
+        },
+        {
+          "fold": 4,
+          "model": "RBF SVM",
+          "reached_day3": 0.5594,
+          "stayers": 0.6578
+        },
+        {
+          "fold": 4,
+          "model": "polynomial SVM (degree 2)",
+          "reached_day3": 0.5068,
+          "stayers": 0.6101
+        },
+        {
+          "fold": 4,
+          "model": "gradient boosting",
+          "reached_day3": 0.5456,
+          "stayers": 0.6293
+        }
+      ],
+      "summary": {
+        "linear SVM": {
+          "reached_day3_mean": 0.5202,
+          "reached_day3_std": 0.0375,
+          "stayers_mean": 0.6346,
+          "stayers_std": 0.0442,
+          "gain_over_linear": 0.0,
+          "folds_higher": 0.0
+        },
+        "linear SVM + squares": {
+          "reached_day3_mean": 0.5169,
+          "reached_day3_std": 0.043,
+          "stayers_mean": 0.6242,
+          "stayers_std": 0.0432,
+          "gain_over_linear": -0.0033,
+          "folds_higher": 3.0
+        },
+        "linear SVM + all degree-2 terms": {
+          "reached_day3_mean": 0.507,
+          "reached_day3_std": 0.0279,
+          "stayers_mean": 0.6173,
+          "stayers_std": 0.0259,
+          "gain_over_linear": -0.0133,
+          "folds_higher": 2.0
+        },
+        "RBF SVM": {
+          "reached_day3_mean": 0.5307,
+          "reached_day3_std": 0.0285,
+          "stayers_mean": 0.6403,
+          "stayers_std": 0.0266,
+          "gain_over_linear": 0.0105,
+          "folds_higher": 4.0
+        },
+        "polynomial SVM (degree 2)": {
+          "reached_day3_mean": 0.5197,
+          "reached_day3_std": 0.0361,
+          "stayers_mean": 0.6349,
+          "stayers_std": 0.0439,
+          "gain_over_linear": -0.0006,
+          "folds_higher": 3.0
+        },
+        "gradient boosting": {
+          "reached_day3_mean": 0.5159,
+          "reached_day3_std": 0.0218,
+          "stayers_mean": 0.629,
+          "stayers_std": 0.0113,
+          "gain_over_linear": -0.0043,
+          "folds_higher": 2.0
+        }
+      },
+      "chosen": {
+        "linear SVM": [
+          {
+            "C": 0.01
+          },
+          {
+            "C": 0.01
+          },
+          {
+            "C": 0.01
+          },
+          {
+            "C": 0.01
+          },
+          {
+            "C": 0.1
+          }
+        ],
+        "linear SVM + squares": [
+          {
+            "C": 0.01
+          },
+          {
+            "C": 1
+          },
+          {
+            "C": 0.01
+          },
+          {
+            "C": 0.01
+          },
+          {
+            "C": 0.001
+          }
+        ],
+        "linear SVM + all degree-2 terms": [
+          {
+            "C": 0.001
+          },
+          {
+            "C": 0.0001
+          },
+          {
+            "C": 1e-05
+          },
+          {
+            "C": 0.001
+          },
+          {
+            "C": 0.0001
+          }
+        ],
+        "RBF SVM": [
+          {
+            "C": 0.1,
+            "gamma": 0.03
+          },
+          {
+            "C": 0.1,
+            "gamma": 0.03
+          },
+          {
+            "C": 0.1,
+            "gamma": 0.03
+          },
+          {
+            "C": 1,
+            "gamma": 0.01
+          },
+          {
+            "C": 0.1,
+            "gamma": 0.03
+          }
+        ],
+        "polynomial SVM (degree 2)": [
+          {
+            "C": 1,
+            "gamma": 0.003
+          },
+          {
+            "C": 1,
+            "gamma": 0.01
+          },
+          {
+            "C": 0.1,
+            "gamma": 0.03
+          },
+          {
+            "C": 1,
+            "gamma": 0.003
+          },
+          {
+            "C": 1,
+            "gamma": 0.003
+          }
+        ],
+        "gradient boosting": [
+          {
+            "learning_rate": 0.1,
+            "max_depth": 2,
+            "max_iter": 50,
+            "min_samples_leaf": 20
+          },
+          {
+            "learning_rate": 0.1,
+            "max_depth": 2,
+            "max_iter": 100,
+            "min_samples_leaf": 50
+          },
+          {
+            "learning_rate": 0.03,
+            "max_depth": null,
+            "max_iter": 50,
+            "min_samples_leaf": 20
+          },
+          {
+            "learning_rate": 0.03,
+            "max_depth": 3,
+            "max_iter": 100,
+            "min_samples_leaf": 50
+          },
+          {
+            "learning_rate": 0.03,
+            "max_depth": null,
+            "max_iter": 100,
+            "min_samples_leaf": 50
+          }
+        ]
+      }
+    }
+  }
+}

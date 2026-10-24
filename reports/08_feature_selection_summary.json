@@ -1,0 +1,626 @@
+{
+  "model": "behaviour",
+  "C": 0.1,
+  "q": 1.0,
+  "players": 1877,
+  "per_fold": [
+    {
+      "fold": 0,
+      "all features": 0.4494,
+      "all features n": 12,
+      "forward stepwise": 0.4162,
+      "forward stepwise n": 6,
+      "backward stepwise": 0.4162,
+      "backward stepwise n": 6,
+      "L1-penalised": 0.4352,
+      "L1-penalised n": 10,
+      "L1 C": 0.03
+    },
+    {
+      "fold": 1,
+      "all features": 0.453,
+      "all features n": 12,
+      "forward stepwise": 0.4527,
+      "forward stepwise n": 7,
+      "backward stepwise": 0.4572,
+      "backward stepwise n": 7,
+      "L1-penalised": 0.4528,
+      "L1-penalised n": 12,
+      "L1 C": 0.1
+    },
+    {
+      "fold": 2,
+      "all features": 0.4598,
+      "all features n": 12,
+      "forward stepwise": 0.4238,
+      "forward stepwise n": 7,
+      "backward stepwise": 0.4238,
+      "backward stepwise n": 7,
+      "L1-penalised": 0.4581,
+      "L1-penalised n": 12,
+      "L1 C": 0.1
+    },
+    {
+      "fold": 3,
+      "all features": 0.4265,
+      "all features n": 12,
+      "forward stepwise": 0.4181,
+      "forward stepwise n": 9,
+      "backward stepwise": 0.4202,
+      "backward stepwise n": 7,
+      "L1-penalised": 0.423,
+      "L1-penalised n": 12,
+      "L1 C": 0.1
+    },
+    {
+      "fold": 4,
+      "all features": 0.412,
+      "all features n": 12,
+      "forward stepwise": 0.408,
+      "forward stepwise n": 7,
+      "backward stepwise": 0.4024,
+      "backward stepwise n": 6,
+      "L1-penalised": 0.407,
+      "L1-penalised n": 11,
+      "L1 C": 0.03
+    }
+  ],
+  "mean_prauc": {
+    "all features": 0.4401,
+    "forward stepwise": 0.4238,
+    "backward stepwise": 0.424,
+    "L1-penalised": 0.4352
+  },
+  "mean_features_kept": {
+    "all features": 12.0,
+    "forward stepwise": 7.2,
+    "backward stepwise": 6.6,
+    "L1-penalised": 11.4
+  },
+  "folds_keeping_each_feature": {
+    "all features": {
+      "bets_per_day_log10": 5,
+      "sessions_per_day": 5,
+      "days_between_log10": 5,
+      "frequency_increase": 5,
+      "bets_trend": 5,
+      "n_games": 5,
+      "stake_volatility": 5,
+      "pace_log10": 5,
+      "chase_within": 5,
+      "chase_within_undefined": 5,
+      "chase_after_loss": 5,
+      "chase_after_loss_undefined": 5
+    },
+    "forward stepwise": {
+      "bets_per_day_log10": 5,
+      "sessions_per_day": 4,
+      "days_between_log10": 1,
+      "frequency_increase": 1,
+      "bets_trend": 5,
+      "n_games": 2,
+      "stake_volatility": 4,
+      "pace_log10": 4,
+      "chase_within": 4,
+      "chase_within_undefined": 2,
+      "chase_after_loss": 4,
+      "chase_after_loss_undefined": 0
+    },
+    "backward stepwise": {
+      "bets_per_day_log10": 5,
+      "sessions_per_day": 4,
+      "days_between_log10": 2,
+      "frequency_increase": 0,
+      "bets_trend": 5,
+      "n_games": 0,
+      "stake_volatility": 3,
+      "pace_log10": 4,
+      "chase_within": 4,
+      "chase_within_undefined": 2,
+      "chase_after_loss": 4,
+      "chase_after_loss_undefined": 0
+    },
+    "L1-penalised": {
+      "bets_per_day_log10": 5,
+      "sessions_per_day": 5,
+      "days_between_log10": 5,
+      "frequency_increase": 5,
+      "bets_trend": 5,
+      "n_games": 5,
+      "stake_volatility": 5,
+      "pace_log10": 5,
+      "chase_within": 5,
+      "chase_within_undefined": 4,
+      "chase_after_loss": 5,
+      "chase_after_loss_undefined": 3
+    }
+  },
+  "kept": {
+    "all features": [
+      [
+        "bets_per_day_log10",
+        "sessions_per_day",
+        "days_between_log10",
+        "frequency_increase",
+        "bets_trend",
+        "n_games",
+        "stake_volatility",
+        "pace_log10",
+        "chase_within",
+        "chase_within_undefined",
+        "chase_after_loss",
+        "chase_after_loss_undefined"
+      ],
+      [
+        "bets_per_day_log10",
+        "sessions_per_day",
+        "days_between_log10",
+        "frequency_increase",
+        "bets_trend",
+        "n_games",
+        "stake_volatility",
+        "pace_log10",
+        "chase_within",
+        "chase_within_undefined",
+        "chase_after_loss",
+        "chase_after_loss_undefined"
+      ],
+      [
+        "bets_per_day_log10",
+        "sessions_per_day",
+        "days_between_log10",
+        "frequency_increase",
+        "bets_trend",
+        "n_games",
+        "stake_volatility",
+        "pace_log10",
+        "chase_within",
+        "chase_within_undefined",
+        "chase_after_loss",
+        "chase_after_loss_undefined"
+      ],
+      [
+        "bets_per_day_log10",
+        "sessions_per_day",
+        "days_between_log10",
+        "frequency_increase",
+        "bets_trend",
+        "n_games",
+        "stake_volatility",
+        "pace_log10",
+        "chase_within",
+        "chase_within_undefined",
+        "chase_after_loss",
+        "chase_after_loss_undefined"
+      ],
+      [
+        "bets_per_day_log10",
+        "sessions_per_day",
+        "days_between_log10",
+        "frequency_increase",
+        "bets_trend",
+        "n_games",
+        "stake_volatility",
+        "pace_log10",
+        "chase_within",
+        "chase_within_undefined",
+        "chase_after_loss",
+        "chase_after_loss_undefined"
+      ]
+    ],
+    "forward stepwise": [
+      [
+        "bets_per_day_log10",
+        "sessions_per_day",
+        "days_between_log10",
+        "chase_within",
+        "chase_after_loss",
+        "bets_trend"
+      ],
+      [
+        "bets_per_day_log10",
+        "sessions_per_day",
+        "bets_trend",
+        "stake_volatility",
+        "chase_within",
+        "chase_after_loss",
+        "pace_log10"
+      ],
+      [
+        "bets_per_day_log10",
+        "bets_trend",
+        "chase_after_loss",
+        "pace_log10",
+        "stake_volatility",
+        "chase_within_undefined",
+        "chase_within"
+      ],
+      [
+        "bets_per_day_log10",
+        "sessions_per_day",
+        "chase_after_loss",
+        "chase_within",
+        "bets_trend",
+        "n_games",
+        "stake_volatility",
+        "pace_log10",
+        "frequency_increase"
+      ],
+      [
+        "bets_per_day_log10",
+        "sessions_per_day",
+        "bets_trend",
+        "stake_volatility",
+        "pace_log10",
+        "n_games",
+        "chase_within_undefined"
+      ]
+    ],
+    "backward stepwise": [
+      [
+        "bets_per_day_log10",
+        "sessions_per_day",
+        "days_between_log10",
+        "bets_trend",
+        "chase_within",
+        "chase_after_loss"
+      ],
+      [
+        "bets_per_day_log10",
+        "sessions_per_day",
+        "days_between_log10",
+        "bets_trend",
+        "pace_log10",
+        "chase_within",
+        "chase_after_loss"
+      ],
+      [
+        "bets_per_day_log10",
+        "bets_trend",
+        "stake_volatility",
+        "pace_log10",
+        "chase_within",
+        "chase_within_undefined",
+        "chase_after_loss"
+      ],
+      [
+        "bets_per_day_log10",
+        "sessions_per_day",
+        "bets_trend",
+        "stake_volatility",
+        "pace_log10",
+        "chase_within",
+        "chase_after_loss"
+      ],
+      [
+        "bets_per_day_log10",
+        "sessions_per_day",
+        "bets_trend",
+        "stake_volatility",
+        "pace_log10",
+        "chase_within_undefined"
+      ]
+    ],
+    "L1-penalised": [
+      [
+        "bets_per_day_log10",
+        "sessions_per_day",
+        "days_between_log10",
+        "frequency_increase",
+        "bets_trend",
+        "n_games",
+        "stake_volatility",
+        "pace_log10",
+        "chase_within",
+        "chase_after_loss"
+      ],
+      [
+        "bets_per_day_log10",
+        "sessions_per_day",
+        "days_between_log10",
+        "frequency_increase",
+        "bets_trend",
+        "n_games",
+        "stake_volatility",
+        "pace_log10",
+        "chase_within",
+        "chase_within_undefined",
+        "chase_after_loss",
+        "chase_after_loss_undefined"
+      ],
+      [
+        "bets_per_day_log10",
+        "sessions_per_day",
+        "days_between_log10",
+        "frequency_increase",
+        "bets_trend",
+        "n_games",
+        "stake_volatility",
+        "pace_log10",
+        "chase_within",
+        "chase_within_undefined",
+        "chase_after_loss",
+        "chase_after_loss_undefined"
+      ],
+      [
+        "bets_per_day_log10",
+        "sessions_per_day",
+        "days_between_log10",
+        "frequency_increase",
+        "bets_trend",
+        "n_games",
+        "stake_volatility",
+        "pace_log10",
+        "chase_within",
+        "chase_within_undefined",
+        "chase_after_loss",
+        "chase_after_loss_undefined"
+      ],
+      [
+        "bets_per_day_log10",
+        "sessions_per_day",
+        "days_between_log10",
+        "frequency_increase",
+        "bets_trend",
+        "n_games",
+        "stake_volatility",
+        "pace_log10",
+        "chase_within",
+        "chase_within_undefined",
+        "chase_after_loss"
+      ]
+    ]
+  },
+  "forward_paths": {
+    "0": [
+      {
+        "added": "bets_per_day_log10",
+        "inner_prauc": 0.3841
+      },
+      {
+        "added": "sessions_per_day",
+        "inner_prauc": 0.4326
+      },
+      {
+        "added": "days_between_log10",
+        "inner_prauc": 0.4373
+      },
+      {
+        "added": "chase_within",
+        "inner_prauc": 0.4403
+      },
+      {
+        "added": "chase_after_loss",
+        "inner_prauc": 0.4409
+      },
+      {
+        "added": "bets_trend",
+        "inner_prauc": 0.4449
+      },
+      {
+        "added": "stake_volatility",
+        "inner_prauc": 0.4442
+      },
+      {
+        "added": "pace_log10",
+        "inner_prauc": 0.4435
+      },
+      {
+        "added": "chase_within_undefined",
+        "inner_prauc": 0.4431
+      },
+      {
+        "added": "chase_after_loss_undefined",
+        "inner_prauc": 0.4425
+      },
+      {
+        "added": "frequency_increase",
+        "inner_prauc": 0.4416
+      },
+      {
+        "added": "n_games",
+        "inner_prauc": 0.439
+      }
+    ],
+    "1": [
+      {
+        "added": "bets_per_day_log10",
+        "inner_prauc": 0.3893
+      },
+      {
+        "added": "sessions_per_day",
+        "inner_prauc": 0.4233
+      },
+      {
+        "added": "bets_trend",
+        "inner_prauc": 0.4298
+      },
+      {
+        "added": "stake_volatility",
+        "inner_prauc": 0.4348
+      },
+      {
+        "added": "chase_within",
+        "inner_prauc": 0.4349
+      },
+      {
+        "added": "chase_after_loss",
+        "inner_prauc": 0.4359
+      },
+      {
+        "added": "pace_log10",
+        "inner_prauc": 0.4386
+      },
+      {
+        "added": "chase_within_undefined",
+        "inner_prauc": 0.4355
+      },
+      {
+        "added": "n_games",
+        "inner_prauc": 0.4355
+      },
+      {
+        "added": "frequency_increase",
+        "inner_prauc": 0.432
+      },
+      {
+        "added": "chase_after_loss_undefined",
+        "inner_prauc": 0.429
+      },
+      {
+        "added": "days_between_log10",
+        "inner_prauc": 0.4236
+      }
+    ],
+    "2": [
+      {
+        "added": "bets_per_day_log10",
+        "inner_prauc": 0.3713
+      },
+      {
+        "added": "bets_trend",
+        "inner_prauc": 0.4026
+      },
+      {
+        "added": "chase_after_loss",
+        "inner_prauc": 0.4191
+      },
+      {
+        "added": "pace_log10",
+        "inner_prauc": 0.4329
+      },
+      {
+        "added": "stake_volatility",
+        "inner_prauc": 0.4451
+      },
+      {
+        "added": "chase_within_undefined",
+        "inner_prauc": 0.4469
+      },
+      {
+        "added": "chase_within",
+        "inner_prauc": 0.4484
+      },
+      {
+        "added": "chase_after_loss_undefined",
+        "inner_prauc": 0.4483
+      },
+      {
+        "added": "n_games",
+        "inner_prauc": 0.4466
+      },
+      {
+        "added": "sessions_per_day",
+        "inner_prauc": 0.4448
+      },
+      {
+        "added": "frequency_increase",
+        "inner_prauc": 0.4439
+      },
+      {
+        "added": "days_between_log10",
+        "inner_prauc": 0.4435
+      }
+    ],
+    "3": [
+      {
+        "added": "bets_per_day_log10",
+        "inner_prauc": 0.3999
+      },
+      {
+        "added": "sessions_per_day",
+        "inner_prauc": 0.4281
+      },
+      {
+        "added": "chase_after_loss",
+        "inner_prauc": 0.443
+      },
+      {
+        "added": "chase_within",
+        "inner_prauc": 0.4474
+      },
+      {
+        "added": "bets_trend",
+        "inner_prauc": 0.4494
+      },
+      {
+        "added": "n_games",
+        "inner_prauc": 0.4507
+      },
+      {
+        "added": "stake_volatility",
+        "inner_prauc": 0.4517
+      },
+      {
+        "added": "pace_log10",
+        "inner_prauc": 0.4573
+      },
+      {
+        "added": "frequency_increase",
+        "inner_prauc": 0.4575
+      },
+      {
+        "added": "chase_within_undefined",
+        "inner_prauc": 0.4557
+      },
+      {
+        "added": "chase_after_loss_undefined",
+        "inner_prauc": 0.456
+      },
+      {
+        "added": "days_between_log10",
+        "inner_prauc": 0.4508
+      }
+    ],
+    "4": [
+      {
+        "added": "bets_per_day_log10",
+        "inner_prauc": 0.3982
+      },
+      {
+        "added": "sessions_per_day",
+        "inner_prauc": 0.4264
+      },
+      {
+        "added": "bets_trend",
+        "inner_prauc": 0.4334
+      },
+      {
+        "added": "stake_volatility",
+        "inner_prauc": 0.4424
+      },
+      {
+        "added": "pace_log10",
+        "inner_prauc": 0.4478
+      },
+      {
+        "added": "n_games",
+        "inner_prauc": 0.4516
+      },
+      {
+        "added": "chase_within_undefined",
+        "inner_prauc": 0.4543
+      },
+      {
+        "added": "chase_after_loss_undefined",
+        "inner_prauc": 0.4528
+      },
+      {
+        "added": "frequency_increase",
+        "inner_prauc": 0.4503
+      },
+      {
+        "added": "chase_after_loss",
+        "inner_prauc": 0.4451
+      },
+      {
+        "added": "days_between_log10",
+        "inner_prauc": 0.4451
+      },
+      {
+        "added": "chase_within",
+        "inner_prauc": 0.4457
+      }
+    ]
+  }
+}

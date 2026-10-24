@@ -62,6 +62,7 @@ Only #14 and #3 use clustering to create the risk groups. Both chose k partly by
   - features are z-scored before `trimkmeans(k=2, trim=.01, runs=100)`;
   - k=2 is fixed, not selected (see Model above).
 - **Replication:** `src/features/sandor_bako.py` reproduces Tables 1 and 3 exactly on the authors' data (`python -m src.features.validate_sandor_bako`).
+- **Clustering replication** (checked 2026-10-19): `src/labelling/cluster.py` ports `trimkmeans(k=2, trim=.01, runs=100)`. On the authors' data it matches the Table 3 intensive share in all five samples and the Table 2 cluster medians (games, days, sessions) in four of five; sample D's medians differ (intensive 123 vs 105 games). The code picks the intensive cluster by hand (`addict_clusters <- c(1)`, "this number may change depending on labeling and k"), and trimmed players get `label_addict = FALSE`.
 - **Clusters:** two in every sample (casual: ~6–9 games over 1–2 active days; intensive: ~62–303 games over ~6 active days).
 - **Contrast with this project:** they use k-means with k=2. This project uses DBSCAN, then rule-based labelling, then a classifier.
 
@@ -70,6 +71,7 @@ Only #14 and #3 use clustering to create the risk groups. Both chose k partly by
 - **Clustering role:** hierarchical clustering (complete linkage, Euclidean) was run post hoc on SHAP values of preliminary models. It only confirmed a two-group structure that justified a binary target.
 - **Cohort:** flagged/at-risk players only (n=35,048), not a random sample. The authors state this as a limitation.
 - **Model and features:** XGBoost, 25 engineered features (e.g. weekly loss-chasing, net-balance trend, max deposit, session sums, daily total bets).
+  - SHAP: "loss chasing behavior weekly log transformed" is one of five features with consistently the highest SHAP values (with net balance trend, max deposit, session sum p25, daily total bets); no rank or direction is given. Checked 2026-10-19: the measure comes from an operator table (`loss_chasing_analysis_results`) that neither the paper nor the code defines, so it cannot be reproduced. The label (operator risk assessments) may itself draw on it.
 - **Validation.** Checked 2026-10-09 against the full text (PMC11974417) and the authors' code (github.com/SamAndersson-C/temporal-dynamics-problem-gambling: SQL split scripts, tuning, preprocessing and modelling notebooks). Where the two differ, the code is what produced the results.
   - **Unit:** one row per manual assessment (customer × assessment date). Features aggregate activity up to the assessment date (`b.timestamp <= m.date` in the feature SQL), as the paper says.
   - **Hold-out split:** temporal, cut at **1 June 2022**.
@@ -282,6 +284,7 @@ None of these labels players. They supply the **markers**, **definitions** and *
   - total bet per day
 - Deposit features rank highest but are not observable here.
 - "measures of trend and variance account for over 40% of model decision-making". Current activity levels alone are insufficient, so use changes and volatility in bet amount.
+- Used for the SVM's main features (`src/features/observation.py`, 2026-10-19): frequency of play (days between active days, sessions per day), increase in play frequency, bets per day (also the deposit proxy: each bet is a wallet transaction), trend consistency of frequency (rank correlation of daily bets over days 1–3), number of games, volatility in bet amount. Session time per day was left out: on this data it reproduces T2 (AUC 0.82) and adds nothing to bets per day (r = 0.91).
 - The category-importance percentages could not be read reliably from the PDF. Check them against the chart before citing.
 
 **Regan et al. (2022) [#13]** — "Policies and interventions to reduce harmful gambling: an international Delphi consensus and implementation rating study", Lancet Public Health 7(8):e705–e717.
@@ -334,6 +337,10 @@ None of these labels players. They supply the **markers**, **definitions** and *
 Not part of the 16 approved sources, so they should not be cited without checking with the supervisor. They are recorded here for context only.
 
 - **Auer and Griffiths (2022/23)**, "Operationalize Chasing Losses", 10.1007/s10899-022-10144-4. Risk groups come from the operator's "mentor" tool risk score. k-means is descriptive only: two significant chasing metrics, four clusters (elbow method). Cohort: all 16,771 players who wagered at least once in Dec 2021. Full text read.
+  - Full citation: Auer, M. and Griffiths, M.D. (2023) 'An empirical attempt to operationalize chasing losses in gambling utilizing account-based player tracking data', *Journal of Gambling Studies*, 39(4), pp. 1547–1561 (open access, PMC10628006).
+  - Five metrics (sessions = gaps of 15 min or less): (1) within-session chasing, the per-session Spearman correlation of wager amount with wager order (sessions with ≥ 3 wagers), averaged per player; (2) across-session chasing, Spearman of a session's result (won − wagered) with the next session's amount wagered, pairs within 24 h; (3) the same across consecutive days; (4) % of sessions ending with a balance under €5; (5) % of sessions with more than one deposit.
+  - Only (5) separated the operator's risk groups in both Kruskal-Wallis tests and the multinomial regression. The Spearman metrics barely did, and (3)'s Results and Discussion disagree.
+  - Used in `src/features/observation.py` (2026-10-19): metric 1 as published; metric 2 moved to bet level (return vs log change to the next stake, to avoid a stake-persistence confound); 3–5 dropped (3 needs more than three days; 4–5 need balances and deposits).
   - This is not the same paper as approved #3 (Auer and Griffiths 2024, 10.1080/16066359.2023.2264763).
 - **Edson et al. (2025)**, "Multidimensional Loss Chasing", 10.1007/s10899-025-10391-1. No unsupervised learning. It uses ROC-optimised thresholds, with voluntary self-exclusion data. Cohorts: 36,331 sports bettors and 34,594 DFS players. Abstract and authors' summary only; full text was paywalled.
 - **Advisory Board for Safer Gambling (2020)**, "Progress Report on the National Strategy to Reduce Gambling Harms" (Year One), published 26 June 2020 on the GC site. Full text read (print view).

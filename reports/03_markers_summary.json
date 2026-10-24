@@ -134,6 +134,16 @@
         "players": 287,
         "share": 0.0785
       }
+    },
+    "(t4 and t2) or (t3 and t1)": {
+      "all": {
+        "players": 1564,
+        "share": 0.151
+      },
+      "cohort": {
+        "players": 1502,
+        "share": 0.4106
+      }
     }
   },
   "overlaps": {

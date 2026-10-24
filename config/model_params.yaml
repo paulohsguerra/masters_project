@@ -3,15 +3,143 @@
 # Placeholders only — no hyperparameters are assumed. Populate as each stage is
 # designed and tuned. Every value here should be reproducible from the code.
 
-dbscan:            # Objective 2 — clustering
-  eps: null
-  min_samples: null
-  metric: null
+clustering:        # Objective 2 — clustering
+  # Fitted on training players who stayed, on Sándor & Bakó's [#14]
+  # clustering features over the outcome window, z-scored (#14's scale()).
+  # Build: python -m src.labelling.cluster (notebooks/03_cluster.ipynb)
+  # Named feature sets. Every name is one of #14's 8 features
+  # (sandor_bako.CLUSTER_FEATURES) or a play feature (cluster.PLAY_FEATURES).
+  feature_sets:
+    # All 8, as #14.
+    full: [ngames, ndays, session_per_day, pwin_median, pwin_width,
+           bet_max_log10, bet_mean_log10, payout_total]
+    # Without the collinear features (notebook section 6). Drops
+    # bet_mean_log10 (r = 0.79 with bet_max_log10) and session_per_day,
+    # pwin_median and pwin_width.
+    reduced: [ngames, ndays, bet_max_log10, payout_total]
+    # Length of play and value of bets (notebook section 7): how much, how
+    # often, how long, how big and how varied. Overlaps the rules on purpose
+    # (session length ~ T1/T2, bets and stake ~ T5). Sessions use the same
+    # 60-minute gap as #14 and T1 (config/features.yaml).
+    play: [bets_per_day_log10, ndays, session_median_min_log10,
+           bet_gbp_mean_log10, bet_gbp_sd_log10]
+  # The rounds, in order: a method (its block below) on a feature set.
+  rounds:
+    kmeans_full: {method: kmeans, features: full}       # round 1: #14's baseline
+    dbscan_full: {method: dbscan, features: full}       # round 2
+    dbscan_reduced: {method: dbscan, features: reduced} # round 3
+    dbscan_play: {method: dbscan, features: play}       # round 4
 
-svm:               # Objective 3 — classifier
-  kernel: null
-  C: null
-  class_weight: null   # relevant given severe class imbalance
+kmeans:            # #14's trimmed k-means (round 1, the baseline)
+  # #14's code: trimcluster::trimkmeans(scaled, 2, trim = .01, runs = 100)
+  # after set.seed(123). The seed is #14's, but numpy's generator is not R's.
+  # Checked against #14's Tables 2 and 3: python -m src.features.validate_sandor_bako
+  trim: 0.01
+  runs: 100
+  seed: 123
+  max_iter: 100
+  # Silhouette and Dunn for these k. #14's paper says they chose k = 2; its
+  # code fixes k = 2 and computes them for that solution only.
+  k_range: [2, 3, 4, 5, 6]
+
+dbscan:            # rounds 2 and 3
+  # min_samples = this x the number of features: 2 x dim, Schubert et al.
+  # (2017)'s rule of thumb (16 for 8 features, 8 for 4).
+  min_samples_per_feature: 2
+  # "knee": the knee of the sorted k-distance curve with k = min_samples
+  # (Ester et al., 1996). A number fixes eps instead (in z-score units).
+  eps: knee
+  metric: euclidean
+  # Reported in notebooks/03_cluster.ipynb. min_samples = each multiple x the
+  # number of features; each eps factor multiplies that min_samples's knee.
+  sensitivity:
+    min_samples_per_feature: [1, 2, 3, 4]
+    eps_factors: [0.75, 1.0, 1.25]
+
+unusualness:       # A continuous score instead of clusters (notebooks/04_unusualness.ipynb)
+  # The clustering finds no distinct groups (notebooks/03_cluster.ipynb), so
+  # each training stayer gets the mean distance to their k nearest other
+  # training stayers on a z-scored feature set: the continuous form of
+  # DBSCAN's density criterion. Build: python -m src.labelling.unusualness
+  # One score per feature set (clustering.feature_sets names), in order:
+  # round 1 = #14's 8 features; round 2 = the 4 of 03's round 3, without the
+  # collinear features.
+  feature_sets: [full, reduced]
+  # k = this x the number of features, as DBSCAN's min_samples (16 for 8, 8 for 4).
+  k_per_feature: 2
+  k_sensitivity: [5, 10, 16, 30, 60]
+  top_share: 0.10    # "the most unusual": the top 10% of scores
+
+labelling:         # Training labels for the SVM (notebooks/05_svm.ipynb)
+  # The rule (markers.RULES; references/thresholds.md §4.1) and the
+  # unusualness score (unusualness.feature_sets) the labels come from.
+  rule: "(t4 and t2) or (t3 and t1)"
+  score: full
+  # q: the share of training stayers at each end of the score whose rule label
+  # is trusted. Positives = flagged and among the most unusual q; negatives =
+  # unflagged and among the most typical q; the other stayers are unlabelled.
+  # Players who did not stay are negatives (#14). q = 1 is the rule as it is,
+  # i.e. the rules-only baseline. Tuned with the CV folds.
+  q_grid: [0.10, 0.25, 0.50, 1.00]
+
+svm:               # Objective 3 — classifier (python -m src.models.svm)
+  # Linear: interpretability is a hard requirement (proposal), and a linear
+  # SVM's weights can be read directly.
+  kernel: linear
+  C_grid: [0.000001, 0.00001, 0.0001, 0.001, 0.01, 0.1, 1, 10]
+  class_weight: balanced
+  # What happens to the unlabelled stayers: "self_train" = fit on the labelled
+  # players, give each unlabelled player outside the margin (|decision| >= margin)
+  # the SVM's label, refit, repeat; "drop" = leave them out.
+  unlabelled_grid: [self_train, drop]
+  self_training: {margin: 1.0, max_iter: 10}
+  # Who the SVM is trained and scored on: "reached_day3" = players with a 3rd
+  # active day in the sample, i.e. who reach the prediction point. Every
+  # positive stayed, so has 3 observation days; on the whole cohort ("cohort",
+  # #14's design) a model also wins by spotting players with fewer days, who
+  # are only known to be negative after 21 days. The frequency features also
+  # need three active days. Players who never reach day 3 are never scored; on
+  # the whole cohort they would rank last, which leaves PRAUC unchanged.
+  population: reached_day3
+  select_on: reached_day3
+  # Feature sets (src/features/observation.py). The main model uses behaviour
+  # only: frequency, trend and in-session patterns (Playtech's BetBuddy
+  # markers [#12]) and chasing, and nothing the labelling rules threshold
+  # (no stake sizes, net loss or session length). Session time per day is
+  # left out: it reproduces T2 (AUC 0.82) and adds nothing to bets per day
+  # (r = 0.91). The reference model adds the rules' own quantities, to show
+  # how much of the prediction is their early values. Total bets is in
+  # neither: with bets per day it gives the number of active days (the leak).
+  feature_sets:
+    behaviour: [bets_per_day_log10, sessions_per_day, days_between_log10,
+                frequency_increase, bets_trend, n_games, stake_volatility,
+                pace_log10, chase_within, chase_within_undefined,
+                chase_after_loss, chase_after_loss_undefined]
+    mirror: [bets_per_day_log10, sessions_per_day, session_median_min_log10,
+             stake_mean_log10, stake_sd_log10, stake_max_log10,
+             stake_change_log10, bets_change_log10, net_loss_slog10,
+             pwin_median, chase_within, chase_within_undefined,
+             chase_after_loss, chase_after_loss_undefined]
+  main: behaviour
+  reference: mirror
+  # The nested feature-selection check (python -m src.models.selection,
+  # notebooks/05_svm.ipynb section 5): inner CV folds inside each training
+  # fold, and the C grid for the L1-penalised SVM.
+  selection:
+    inner_folds: 5
+    l1_C_grid: [0.001, 0.003, 0.01, 0.03, 0.1, 1.0]
+  # The nested non-linear check (python -m src.models.nonlinear,
+  # notebooks/05_svm.ipynb section 6): what the linear form costs. Each model's
+  # settings are chosen by an inner CV inside each training fold; the linear
+  # SVMs (plain, + squares, + all degree-2 terms) use C_grid above. Gradient
+  # boosting is a ceiling check, not a candidate.
+  nonlinear:
+    inner_folds: 5
+    rbf: {C: [0.01, 0.1, 1, 10, 100], gamma: [0.001, 0.003, 0.01, 0.03, 0.1, 0.3]}
+    poly2: {C: [0.01, 0.1, 1, 10], gamma: [0.003, 0.01, 0.03, 0.1]}
+    boosting: {max_depth: [2, 3, null], learning_rate: [0.03, 0.1],
+               max_iter: [50, 100, 300], min_samples_leaf: [20, 50]}
+  max_iter: 20000
 
 evaluation:        # Objective 4
   primary_metric: pr_auc          # PRAUC over AUROC (severe imbalance)

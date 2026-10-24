@@ -71,6 +71,10 @@ RULES = {
     "t3 and t2": lambda f: f.t3 & f.t2,
     "t4 and t2": lambda f: f.t4 & f.t2,
     "all of t1, t2, t3, t5": lambda f: f[DISTINCT].all(axis=1),
+    # Added 2026-10-19 and chosen for the SVM (config/model_params.yaml,
+    # labelling.rule): each half pairs a strong marker with a weaker one from the
+    # other dimension (references/thresholds.md §4.1).
+    "(t4 and t2) or (t3 and t1)": lambda f: (f.t4 & f.t2) | (f.t3 & f.t1),
 }
 
 

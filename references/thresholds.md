@@ -154,6 +154,7 @@ Alternatives *(own check)*. Rules that count triggers use T3 and leave out T4, b
 | T3 and (T2 or T5) | 752 (7.3%) | 740 (20.2%) |
 | **T3 and T2 (£500 and time)** | **582 (5.6%)** | **582 (15.9%)** |
 | All of T1, T2, T3, T5 | 287 (2.8%) | 287 (7.8%) |
+| (T4 and T2) or (T3 and T1) — added 2026-10-19, see §4.1 | 1,564 (15.1%) | 1,502 (41.1%) |
 
 **Recommendation: T3 and T2 — extremely heavy loss *and* long time spent gambling.**
 - It falls inside the expected band.
@@ -172,6 +173,32 @@ Alternatives *(own check)*. Rules that count triggers use T3 and leave out T4, b
   All three stay in the band, so report them as a sensitivity analysis.
 - **The alternative is T4 and T2.** It uses the only binding UK money threshold (#17), at the cost of a rate near the top of the band. Choose between the two in step 3.
 - **T5 is kept as a corroborating check.** 457 of the 1,822 T3 players are also in the top 5%.
+
+### 4.1 The rule chosen for the SVM (2026-10-19)
+
+The split (`notebooks/02_train_test_split.ipynb`) labels each player on their outcome
+window only (at most 7 active days), so the rates there are lower than the whole-history
+rates in the table above. On the training cohort:
+
+| Rule | Training cohort | Training stayers | Training / test positives |
+|---|---|---|---|
+| T3 or T2, or (T5 and T1) | 9.1% | 38.8% | 497 / 126 |
+| T3 and T1 | 5.4% | 23.0% | 294 / 75 |
+| T4 and T2 | 3.5% | 14.8% | 190 / 48 |
+| **(T4 and T2) or (T3 and T1)** | **6.4%** | **27.2%** | **349 / 88** |
+
+**Chosen: (T4 and T2) or (T3 and T1).**
+- Each half pairs a strong marker with a weaker one from the other dimension: the
+  extremely heavy loss (£500, T3) with a long session (T1), and the heavy loss (£150, T4,
+  the SR Code 3.4.4 figure [#17]) with a long day (over 6 hours, T2). This is #5's "a
+  number of less serious indicators might cumulatively amount to a 'strong' indicator",
+  and #10's advice to combine time and money.
+- It falls inside the 4–9% band on the training cohort (6.4%).
+- It extends T3 and T1 by 55 training stayers who lost £150 or more and played over 6
+  hours in a day without reaching £500.
+- It uses only the fixed thresholds T1–T4, so it is fully set before the split, and the
+  stratification balances it (6.41% train, 6.44% test).
+- It is a subset of the broadest rule, so "any rule" does not change.
 
 ## 5. Prevalence check
 

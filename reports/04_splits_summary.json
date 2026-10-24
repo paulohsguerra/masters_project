@@ -166,6 +166,15 @@
       "gap_train_test_pp": 0.06,
       "fold_spread_pp": 0.18
     },
+    "(t4 and t2) or (t3 and t1)": {
+      "positives": 437,
+      "positives_train": 349,
+      "positives_test": 88,
+      "rate_train": 0.0641,
+      "rate_test": 0.0644,
+      "gap_train_test_pp": 0.03,
+      "fold_spread_pp": 0.72
+    },
     "any rule": {
       "positives": 623,
       "positives_train": 497,
@@ -294,6 +303,15 @@
       "gap_train_test_pp": 0.29,
       "fold_spread_pp": 0.85
     },
+    "(t4 and t2) or (t3 and t1)": {
+      "positives": 437,
+      "positives_train": 349,
+      "positives_test": 88,
+      "rate_train": 0.2724,
+      "rate_test": 0.2683,
+      "gap_train_test_pp": 0.42,
+      "fold_spread_pp": 2.12
+    },
     "any rule": {
       "positives": 623,
       "positives_train": 497,
@@ -361,6 +379,10 @@
     "all of t1, t2, t3, t5": {
       "cohort": 0.0057,
       "stayers": 0.0242
+    },
+    "(t4 and t2) or (t3 and t1)": {
+      "cohort": 0.0641,
+      "stayers": 0.2724
     },
     "any rule": {
       "cohort": 0.0913,
