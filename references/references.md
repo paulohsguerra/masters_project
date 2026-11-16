@@ -1,6 +1,6 @@
 # Approved reference list
 
-17 sources, UWE Harvard. #1–#16 match the Assessment 1 approved list; #17 was added on 10 October 2026.
+18 sources, UWE Harvard. #1–#16 match the Assessment 1 approved list; #17 was added on 10 October 2026; #18 was added on 16 November 2026.
 
 | # | Authors | Year | DOI / note |
 |---|---|---|---|
@@ -21,6 +21,7 @@
 | 15 | Scholten, Walker and Zendle | 2020 | 10.17605/OSF.IO/8BFYJ (dataset) |
 | 16 | Scholten, Zendle and Walker | 2020 | 10.1371/journal.pone.0240693 (PLOS ONE) |
 | 17 | Gambling Commission | 2024 | LCCP SR Code 3.4.4, Financial vulnerability check (licence condition) |
+| 18 | Braverman and Shaffer | 2012 | 10.1093/eurpub/ckp232 (behavioural markers from the first bets; minimum-activity cohort) |
 
 ## Baselines for the PRAUC target band (0.55–0.75)
 
