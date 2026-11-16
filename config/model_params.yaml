@@ -39,7 +39,7 @@ evaluation:        # M4 (python -m src.evaluation.split)
   # features from active days 1-3, labels from active days 4-10, both inside
   # the 21 days from the player's first bet. The split is stratified on the
   # fixed-threshold triggers T1-T4 of the outcome window and an activity tier;
-  # everything fitted to data (T5 cutoff, scalers, DBSCAN, SVM) uses training
+  # everything fitted to data (scalers, DBSCAN, SVM) uses training
   # players only.
   n_splits: 5
   split:

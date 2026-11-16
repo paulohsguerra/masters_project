@@ -7,8 +7,8 @@ Where the split sits in the pipeline:
    thresholds on one player's own bets, so computing them for every player
    shares nothing between players.
 1. **The split**, stratified on step 0.
-2. Everything fitted to data uses training players only: the T5 cutoff, the
-   scalers, DBSCAN and the SVM.
+2. Everything fitted to data uses training players only: the scalers, DBSCAN
+   and the SVM.
 3. One final evaluation on the test players.
 
 The split therefore comes after the rule triggers and before anything is fitted.
@@ -42,7 +42,7 @@ Writes:
     data/interim/bets_aligned.parquet   bets on each player's clock, with ``window``;
                                         no calendar times
     data/processed/splits.parquet       one row per player: cohort flags, ``stayed``,
-                                        outcome triggers t1..t5, strat_key, set, fold
+                                        outcome triggers t1..t4, strat_key, set, fold
                                         (the label is ``markers.RULE`` on t1..t4)
     reports/03_splits_summary.json      sizes, positives and balance
 
@@ -241,7 +241,7 @@ def left_censor_sensitivity(players: pd.DataFrame, margins: list[int]) -> dict:
     return out
 
 
-def summarise(players: pd.DataFrame, s: dict, n_splits: int, t5: dict) -> dict:
+def summarise(players: pd.DataFrame, s: dict, n_splits: int) -> dict:
     c = players[players["cohort"]]
     stayers = c[c["stayed"]]
     train = c[c["set"].eq("train")]
@@ -263,7 +263,6 @@ def summarise(players: pd.DataFrame, s: dict, n_splits: int, t5: dict) -> dict:
             "per_fold": {int(k): int(v) for k, v in train["fold"].value_counts().sort_index().items()},
         },
         "strata": {str(k): int(v) for k, v in players.loc[players["eligible"], "strat_key"].value_counts().items()},
-        "t5_cutoff_eth": t5,
         "balance_cohort": balance(labels(c), c),
         "balance_stayers": balance(labels(stayers).drop(columns="stayed"), stayers),
         "left_censor_sensitivity": left_censor_sensitivity(players, s["left_censor_sensitivity_days"]),
@@ -274,8 +273,7 @@ def build(bets: pd.DataFrame, eval_cfg: dict, thresholds: dict, session_gap_minu
     """The clock (with calendar times; ``aligned`` strips them), the player
     table (with set, fold and outcome triggers) and the summary.
 
-    The order below is the pipeline order: fixed triggers, split, then the T5
-    cutoff from training players.
+    The order below is the pipeline order: fixed triggers, then the split.
     """
     s = eval_cfg["split"]
     clock = player_clock(bets, session_gap_minutes)
@@ -293,16 +291,9 @@ def build(bets: pd.DataFrame, eval_cfg: dict, thresholds: dict, session_gap_minu
     players = players.join(assign_splits(players.loc[eligible, "strat_key"], s["test_size"], eval_cfg["n_splits"], s["seed"]))
     players["set"] = players["set"].fillna("excluded")
     players["fold"] = players["fold"].fillna(-1).astype("int64")
+    players = players.join(fixed.astype("boolean").add_prefix("outcome_"))
 
-    # Step 2: T5's cutoff from training players who stayed (non-stayers wager 0).
-    fit = players.index[players["set"].eq("train") & players["stayed"]]
-    cutoff = markers.top_wagered_cutoff(q.loc[fit, "total_wagered"], thresholds)
-    pooled = markers.top_wagered_cutoff(q.loc[players.loc[eligible, "stayed"], "total_wagered"], thresholds)
-    triggers = markers.flags(q, thresholds, t5_cutoff=cutoff).astype("boolean")
-    players = players.join(triggers.add_prefix("outcome_"))
-
-    t5 = {"train_stayers": round(cutoff, 4), "all_eligible_stayers_for_comparison": round(pooled, 4)}
-    summary = summarise(players, s, eval_cfg["n_splits"], t5)
+    summary = summarise(players, s, eval_cfg["n_splits"])
     return clock, players, summary
 
 

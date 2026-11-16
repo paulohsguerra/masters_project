@@ -10,16 +10,12 @@ Each threshold, its source and why it applies to bet-only data:
                              in any rolling 30 days
     t4  heavy loss           net loss of ``heavy_loss_gbp_30d`` (GBP) or more in
                              any rolling 30 days
-    t5  top 5% gamblers      total ETH wagered strictly above the
-                             ``top_wagered_percentile``-th percentile (#16's
-                             ``np.percentile`` with ``>``)
 
 t3 and t4 are the same measure at two levels, so every t3 player is also a t4
 player.
 
 The label is ``RULE``: (t4 and t2) or (t3 and t1). Each half pairs a money
-trigger with a time trigger (references/thresholds.md §4.1). t5 is reported
-but not part of the rule.
+trigger with a time trigger (references/thresholds.md §4.1).
 
 Sessions and days come from ``features.common.index_bets``:
 
@@ -33,18 +29,17 @@ each player's outcome window.
 """
 from __future__ import annotations
 
-import numpy as np
 import pandas as pd
 
 from src.features.common import PROJECT_ROOT
 
 THRESHOLDS_PATH = PROJECT_ROOT / "config" / "regulatory_thresholds.yaml"
-MARKERS = ["t1", "t2", "t3", "t4", "t5"]
+MARKERS = ["t1", "t2", "t3", "t4"]
 RULE = "(t4 and t2) or (t3 and t1)"
 
 
 def rule(t: pd.DataFrame) -> pd.Series:
-    """``RULE`` on a boolean t1..t5 frame."""
+    """``RULE`` on a boolean t1..t4 frame."""
     return (t["t4"] & t["t2"]) | (t["t3"] & t["t1"])
 
 
@@ -81,24 +76,15 @@ def quantities(indexed: pd.DataFrame, long_session_minutes: float) -> pd.DataFra
             "n_long_sessions": (minutes > long_session_minutes).groupby(level="player_id", sort=False).sum(),
             "max_daily_active_hours": daily_active_hours(indexed).groupby(level=0, sort=False).max(),
             "max_net_loss_gbp_30d": max_rolling_sum(indexed, "net_loss_gbp"),
-            "total_wagered": indexed.groupby("player_id", sort=False)["bet_size"].sum(),
         }
     ).reindex(players)
 
 
-def top_wagered_cutoff(total_wagered: pd.Series, t: dict) -> float:
-    """The t5 cutoff: the ``top_wagered_percentile``-th percentile of ``total_wagered``."""
-    return float(np.percentile(total_wagered, t["top_wagered_percentile"]))
+def flags(q: pd.DataFrame, t: dict) -> pd.DataFrame:
+    """Triggers t1-t4 from ``quantities`` and the ``thresholds`` config block.
 
-
-def flags(q: pd.DataFrame, t: dict, t5_cutoff: float | None = None) -> pd.DataFrame:
-    """Triggers t1-t5 from ``quantities`` and the ``thresholds`` config block.
-
-    t1-t4 are fixed thresholds. t5 is relative: by default its cutoff is taken
-    from the players in ``q``. Pass ``t5_cutoff`` to apply a cutoff fitted
-    elsewhere (e.g. on training players only, ``src/evaluation/split.py``).
+    All four are fixed thresholds on one player's own bets.
     """
-    cutoff = top_wagered_cutoff(q["total_wagered"], t) if t5_cutoff is None else t5_cutoff
     loss = q["max_net_loss_gbp_30d"]
     return pd.DataFrame(
         {
@@ -106,14 +92,13 @@ def flags(q: pd.DataFrame, t: dict, t5_cutoff: float | None = None) -> pd.DataFr
             "t2": q["max_daily_active_hours"] > t["daily_active_hours"],
             "t3": loss >= t["extreme_loss_gbp_30d"],
             "t4": loss >= t["heavy_loss_gbp_30d"],
-            "t5": q["total_wagered"] > cutoff,
         }
     )
 
 
 def rule_labels(df: pd.DataFrame, prefix: str = "") -> pd.DataFrame:
-    """The five triggers and ``rule`` from a t1..t5 block (columns
-    ``<prefix>t1``..``<prefix>t5``). A row with any NA trigger gets NA throughout."""
+    """The four triggers and ``rule`` from a t1..t4 block (columns
+    ``<prefix>t1``..``<prefix>t4``). A row with any NA trigger gets NA throughout."""
     t = df[[f"{prefix}{m}" for m in MARKERS]].copy()
     t.columns = MARKERS
     na = t.isna().any(axis=1)

@@ -16,7 +16,6 @@ def test_rule_label_reads_the_outcome_triggers():
             "outcome_t2": [False, True, True, pd.NA],
             "outcome_t3": [True, False, False, pd.NA],
             "outcome_t4": [True, True, False, pd.NA],
-            "outcome_t5": [False, False, False, pd.NA],
         },
         index=["t3_t1", "t4_t2", "t2_only", "no_window"],
     ).astype("boolean")

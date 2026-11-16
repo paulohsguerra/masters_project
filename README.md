@@ -88,7 +88,7 @@ The notebooks run the same stages and explain them; execute them in order:
 |---|---|
 | `00_preprocessing` | cleaning and ETH→GBP conversion (writes `clean_bets_gbp.parquet`) |
 | `01_eda` | exploratory data analysis (needs `python -m src.data.clean`) |
-| `02_risk_labels` | the triggers T1–T5 and their variants |
+| `02_risk_labels` | the triggers T1–T4 and their variants |
 | `03_train_test_split` | the player clock, labels, split and folds |
 | `04_cluster` | DBSCAN on the outcome window |
 | `05_svm` | the SVM, its weights, probabilities and baselines (run `python -m src.features.observation` first) |

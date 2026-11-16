@@ -48,10 +48,9 @@ who reached day 3.
 
 Left out on purpose, so the model cannot restate its label:
 
-* the quantities the thresholds measure: stake size, net loss, session length,
-  time per day and total wagered (``src/labelling/markers.py``). Session time
-  per day also reproduces T2 (AUC 0.82) and adds nothing to bets per day
-  (r = 0.91);
+* the quantities the thresholds measure: stake size, net loss, session length
+  and time per day (``src/labelling/markers.py``). Session time per day also
+  reproduces T2 (AUC 0.82) and adds nothing to bets per day (r = 0.91);
 * the number of active days and total bets. Every positive stayed, so has
   three observation days; with bets per day, total bets gives the day count,
   which marks negatives known only once the 21-day sample has passed.

@@ -20,7 +20,7 @@ replications) is in git history at commit `a829893`.
       `notebooks/00_preprocessing.ipynb`); EDA in `notebooks/01_eda.ipynb`.
 
 ## Objective 1 — thresholds and the rule (M2)  `[x]`
-- [x] T1–T5 with sources in `config/regulatory_thresholds.yaml` and
+- [x] T1–T4 with sources in `config/regulatory_thresholds.yaml` and
       `references/thresholds.md`; trigger variants in `notebooks/02_risk_labels.ipynb`.
 - [x] Rule: `(t4 and t2) or (t3 and t1)` (`markers.RULE`; §4.1). On the training cohort
       6.4%, inside the 4–9% band; 349 training / 88 test positives.
@@ -29,7 +29,7 @@ replications) is in git history at commit `a829893`.
 - [x] `src/evaluation/split.py`, `notebooks/03_train_test_split.ipynb`: each player's own
       clock (#14's design), observation = active days 1–3, outcome = 4–10, inside 21 days.
       Cohort 6,811; train 5,445 / test 1,366; 5 folds, stratified on the T1–T4 pattern ×
-      stayed. Everything fitted (T5 cutoff, scalers, DBSCAN, SVM) uses training players.
+      stayed. Everything fitted (scalers, DBSCAN, SVM) uses training players.
 
 ## Objective 2 — DBSCAN (C1)  `[x]`
 - [x] `src/labelling/cluster.py`, `notebooks/04_cluster.ipynb`: #14's 8 features over the

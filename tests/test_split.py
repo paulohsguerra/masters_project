@@ -1,5 +1,4 @@
 """Unit tests for src/evaluation/split on small hand-built bet tables."""
-import numpy as np
 import pandas as pd
 
 from src.data.eth_gbp import add_gbp
@@ -11,7 +10,6 @@ THRESHOLDS = {
     "daily_active_hours": 6,
     "extreme_loss_gbp_30d": 500,
     "heavy_loss_gbp_30d": 150,
-    "top_wagered_percentile": 95,
 }
 
 DESIGN = {
@@ -132,32 +130,3 @@ def test_assign_splits_is_stratified_deterministic_and_disjoint():
     assert sorted(a.loc[~test, "fold"].unique()) == [0, 1, 2, 3, 4]
     per_fold = key[~test].eq("pos").groupby(a.loc[~test, "fold"]).sum()
     assert per_fold.between(3, 4).all()
-
-
-def _cohort_rows(test_wager_scale=1.0, test_players=()):
-    """40 stayers with outcome wagers 1..40 ETH (no losses) and 20 leavers."""
-    rows = []
-    for i in range(40):
-        pid = f"s{i:02d}"
-        w = (i + 1) * (test_wager_scale if pid in test_players else 1.0)
-        rows += on_dates(pid, [10, 11, 12]) + [(pid, "2019-01-13 10:00", w, w)]
-    for i in range(20):
-        rows += on_dates(f"l{i:02d}", [10, 11, 12])
-    return rows + [("z", "2019-03-01 10:00", 0.1, 0.1)]
-
-
-def test_t5_cutoff_is_fitted_on_training_stayers_only():
-    cfg = {"n_splits": 5, "split": DESIGN}
-    _, players, summary = split.build(bets(_cohort_rows()), cfg, THRESHOLDS, 60)
-    train_stayers = players.index[players["set"].eq("train") & players["stayed"]]
-    wagers = {f"s{i:02d}": i + 1.0 for i in range(40)}
-    expected = np.percentile([wagers[p] for p in train_stayers], 95)
-    assert summary["t5_cutoff_eth"]["train_stayers"] == round(expected, 4)
-
-    # Making the test players' wagers huge does not move the cutoff.
-    test_stayers = tuple(players.index[players["set"].eq("test") & players["stayed"]])
-    _, players2, summary2 = split.build(bets(_cohort_rows(1000.0, test_stayers)), cfg, THRESHOLDS, 60)
-    assert players2["set"].equals(players["set"])
-    assert summary2["t5_cutoff_eth"]["train_stayers"] == summary["t5_cutoff_eth"]["train_stayers"]
-    assert players2.loc[list(test_stayers), "outcome_t5"].all()
-    assert not players2.loc[players2["stayed"].eq(False) & players2["eligible"], "outcome_t5"].any()

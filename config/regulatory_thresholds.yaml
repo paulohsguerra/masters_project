@@ -18,7 +18,7 @@
 # so the model cannot restate its label.
 
 thresholds:
-  # Triggers T1-T5 follow the "Rule-based labelling" cell in
+  # Triggers T1-T4 follow the "Rule-based labelling" cell in
   # notebooks/project_diary.ipynb.
 
   # T1 Long session: a session longer than this. Length runs from first to last
@@ -44,12 +44,6 @@ thresholds:
   # per rolling 30 days (from Feb 2025); with no player account that is net
   # loss here. Every T3 player is also a T4 player.
   heavy_loss_gbp_30d: 150
-
-  # T5 Top 5% gamblers: strictly above this percentile of total ETH wagered
-  # (#16, after LaBrie et al. 2008): 389.41 ETH, 518 players. Involvement, not
-  # harm (#8). [#1] footnote 76: Nordic operators must report losses of the top
-  # 5% of spenders.
-  top_wagered_percentile: 95
 
 # Second denominator in notebooks/02_risk_labels.ipynb: the minimum-activity
 # cohort from the EDA (notebooks/01_eda.ipynb).

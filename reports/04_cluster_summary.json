@@ -139,27 +139,6 @@
       },
       "flagged_total": 559
     },
-    "t5": {
-      "core": {
-        "players": 1198,
-        "flagged": 24,
-        "rate": 0.02,
-        "share_of_flagged": 0.3692
-      },
-      "border": {
-        "players": 48,
-        "flagged": 12,
-        "rate": 0.25,
-        "share_of_flagged": 0.1846
-      },
-      "noise": {
-        "players": 35,
-        "flagged": 29,
-        "rate": 0.8286,
-        "share_of_flagged": 0.4462
-      },
-      "flagged_total": 65
-    },
     "rule": {
       "core": {
         "players": 1198,

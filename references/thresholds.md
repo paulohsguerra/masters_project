@@ -1,8 +1,8 @@
 # Labelling thresholds
 
-The static thresholds for the rule-based labelling step (Objective 1): what each one is, where it comes from, how it is measured on bet-only data, and how many players it flags here. The five triggers follow the "Rule-based labelling" cell in `notebooks/project_diary.ipynb`. Values live in `config/regulatory_thresholds.yaml`. Reference numbers [#n] follow `references.md`.
+The static thresholds for the rule-based labelling step (Objective 1): what each one is, where it comes from, how it is measured on bet-only data, and how many players it flags here. The four triggers follow the "Rule-based labelling" cell in `notebooks/project_diary.ipynb`. Values live in `config/regulatory_thresholds.yaml`. Reference numbers [#n] follow `references.md`.
 
-Written 2026-10-09; updated 2026-10-10 to the diary's five triggers. Figures marked *(own check)* are over each player's whole history. They come from the whole-history check `python -m src.labelling.markers` at commit `a829893` (removed when the pipeline was streamlined, since the label is now computed on the outcome window only, §4.1); `notebooks/02_risk_labels.ipynb` recomputes the five triggers on the same data and checks them against `src/labelling/markers.py`. The run uses:
+Written 2026-10-09; updated 2026-10-10 to the diary's five triggers, and 2026-11-16 when T5 (top 5% wagered) was dropped as a trigger, leaving four. Figures marked *(own check)* are over each player's whole history. They come from the whole-history check `python -m src.labelling.markers` at commit `a829893` (removed when the pipeline was streamlined, since the label is now computed on the outcome window only, §4.1); `notebooks/02_risk_labels.ipynb` recomputes the four triggers on the same data and checks them against `src/labelling/markers.py`. The run uses:
 - `data/interim/clean_bets.parquet` (10,357 players, 1,743,478 bets);
 - sessions split after 60 min without a bet (`config/features.yaml`, following #14);
 - money converted to GBP at each bet's daily rate (section 3).
@@ -28,11 +28,11 @@ None of the triggers below "identifies a problem gambler". They mark **elevated 
 | T2 | Long time spent gambling | > 6 h in 24 h | Dutch KSA, via #10 | Time | 1,151 (11.1%) |
 | T3 | Extremely heavy loss | ≥ £500 net loss in 30 days | #1; also #17 until Feb 2025 | Money | 1,822 (17.6%) |
 | T4 | Heavy loss | ≥ £150 net loss in 30 days | #17 | Money | 3,007 (29.0%) |
-| T5 | Top 5% gamblers | top 5% by total wagered | #16, after LaBrie et al. 2008 | Involvement, not harm | 518 (5.0%) |
 
 - T3 and T4 are the same measure at two levels, so **every T3 player is also a T4 player**. 1,185 players are T4 only.
-- Expected positive rate: **about 4–9%** of players (section 5). Every trigger except T5 overshoots that band on its own.
-- A sixth candidate from the sources, seven or more gambling activities (#11), does not transfer to this data and is not a trigger (see "Not used" below).
+- Expected positive rate: **about 4–9%** of players (section 5). Every trigger overshoots that band on its own.
+- A further candidate from the sources, seven or more gambling activities (#11), does not transfer to this data and is not a trigger (see "Not used" below).
+- An involvement measure, the top 5% by total wagered (#16, after LaBrie et al. 2008; 518 players, 5.0%), was considered and **dropped as a trigger**: it marks heavy involvement, not harm (#8), and is not a published risk threshold (see "Not used" below).
 
 ### T1 — Long session: longer than 60 minutes
 - **Source.** #1 (ABSG Year Two report, §5 "Evaluation of policy", Case study 3) lists the GC's short-term metrics for evaluating its online slots design changes. The first is "the number and proportion of sessions which last more than 60 minutes".
@@ -88,14 +88,14 @@ None of the triggers below "identifies a problem gambler". They mark **elevated 
   - **Inflation.** The £ figures are 2021–2025 money applied to 2018–2020 losses, and they are not deflated. This makes the thresholds slightly stricter than intended.
 - **Use.** The money half of the combined rule (section 4).
 
-### T5 — Top 5% gamblers by total wagered
+### Not used — Top 5% gamblers by total wagered
 - **Source.** #16 groups "heavily involved" bettors as the top 5% by total wagered, following LaBrie et al. (2008).
   - #1 (footnote 76) adds regulatory precedent: "In the Nordic countries, operators are required to submit losses for the highest 5% of spenders."
 - **Measured here.**
   - The authors' code uses `np.percentile(total_wagered, 95)` with a strict `>`. That gives **389.41 ETH** and **518 players**, reproduced exactly.
   - Measured in GBP, the 95th percentile of total wagered is about £54,500.
-- **Status.** Involvement, not harm. In Grönroos et al. (2022), cited in #8, 46% of problem gamblers were among the top 4.2% of spenders, and 29% of top spenders were problem gamblers: "a correlation but no complete overlap".
-- **Use.** A corroborating trigger and a sensitivity label. It lands in the expected band only because a percentile cut sets its own rate.
+- **Why it does not transfer.** Involvement, not harm. In Grönroos et al. (2022), cited in #8, 46% of problem gamblers were among the top 4.2% of spenders, and 29% of top spenders were problem gamblers: "a correlation but no complete overlap". It is also not a published *risk* threshold: it is a percentile that sets its own rate, so it lands in the expected band by construction, not by measuring harm.
+- **Use.** Not a trigger (dropped 16 November 2026, when the thresholds were aligned to the two indicator categories with published numeric cutoffs: time and spend). Total wagered stays available as a descriptive quantity, but no rule or label depends on it.
 
 ### Not used — Seven or more gambling activities
 - **Source.** #11: harmful gamblers are "far more likely to participate in 7 or more gambling activities".
@@ -141,21 +141,17 @@ eth_gbp(D) = mean ETH/USD over UTC day D  ÷  USD per GBP on D
 
 *This comparison was made on whole histories (2026-10-09/10). The rule in use is in §4.1.*
 
-Proposed rule, following #5: a confident positive is **one strong trigger** (T2 or T3) **or several weaker ones together** (e.g. T5 and T1).
+Proposed rule, following #5: a confident positive is **one strong trigger** (T2 or T3) **or several weaker ones together**.
 
-On this data that rule flags **2,402 players (23.2%)**, 2.5–5× the expected band. In this highly involved crypto population the "strong" triggers are not rare, so neither can stand alone.
+Rules of that shape overshoot here: a single strong trigger (T3 or T2) alone flags far more than the band, because in this highly involved crypto population the "strong" triggers are not rare, so neither can stand alone.
 
-Alternatives *(own check)*. Rules that count triggers use T3 and leave out T4, because T4 contains T3 and counting both would count money twice.
+Alternatives *(own check)*, all built from the time and money triggers. Rules that could count both T3 and T4 use T3 only, because T4 contains T3 and counting both would count money twice.
 
 | Confident-positive rule | All players (10,357) | Players with ≥ 30 bets (3,658) |
 |---|---|---|
-| T3 or T2, or (T5 and T1) — the #5 rule above | 2,402 (23.2%) | 1,949 (53.3%) |
 | T3 and T1 | 1,323 (12.8%) | 1,261 (34.5%) |
 | T4 and T2 (£150 and time) | 823 (7.9%) | 823 (22.5%) |
-| ≥ 3 of T1, T2, T3, T5 | 781 (7.5%) | 776 (21.2%) |
-| T3 and (T2 or T5) | 752 (7.3%) | 740 (20.2%) |
 | **T3 and T2 (£500 and time)** | **582 (5.6%)** | **582 (15.9%)** |
-| All of T1, T2, T3, T5 | 287 (2.8%) | 287 (7.8%) |
 | (T4 and T2) or (T3 and T1) — added 2026-10-19, see §4.1 | 1,564 (15.1%) | 1,502 (41.1%) |
 
 **Recommendation: T3 and T2 — extremely heavy loss *and* long time spent gambling.**
@@ -174,7 +170,6 @@ Alternatives *(own check)*. Rules that count triggers use T3 and leave out T4, b
 
   All three stay in the band, so report them as a sensitivity analysis.
 - **The alternative is T4 and T2.** It uses the only binding UK money threshold (#17), at the cost of a rate near the top of the band. Choose between the two in step 3.
-- **T5 is kept as a corroborating check.** 457 of the 1,822 T3 players are also in the top 5%.
 
 ### 4.1 The rule chosen for the SVM (2026-10-19)
 
@@ -184,7 +179,6 @@ rates in the table above. On the training cohort:
 
 | Rule | Training cohort | Training stayers | Training / test positives |
 |---|---|---|---|
-| T3 or T2, or (T5 and T1) | 9.1% | 38.8% | 497 / 126 |
 | T3 and T1 | 5.4% | 23.0% | 294 / 75 |
 | T4 and T2 | 3.5% | 14.8% | 190 / 48 |
 | **(T4 and T2) or (T3 and T1)** | **6.4%** | **27.2%** | **349 / 88** |
@@ -221,7 +215,6 @@ These are **level** triggers. They build the label. So that the model cannot sim
 - **leaves out the quantities the triggers measure:**
   - stake size and net loss (T3, T4);
   - session length (T1) and session time per day (T2);
-  - total wagered (T5);
   - and the number of active days and total bets, which mark negatives only known after the 21-day sample.
 - **keeps behaviour the triggers do not encode:**
   - frequency (bets and sessions per active day, days between active days, increase in play frequency);

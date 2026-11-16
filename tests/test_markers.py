@@ -11,7 +11,6 @@ THRESHOLDS = {
     "daily_active_hours": 6,
     "extreme_loss_gbp_30d": 500,
     "heavy_loss_gbp_30d": 150,
-    "top_wagered_percentile": 50,
 }
 
 
@@ -81,8 +80,6 @@ def test_flags(bets):
     # a loses at most £300 in 30 days, b £600: both heavy (t4), only b extreme (t3)
     assert t.loc["b", "t3"] and not t.loc["a", "t3"]
     assert t.loc["a", "t4"] and t.loc["b", "t4"] and not t.loc["c", "t4"]
-    # total wagered a 6.2, b 6.0, c 0.1: median 6.0, strictly above -> a only
-    assert t.loc["a", "t5"] and not t.loc["b", "t5"]
     assert not t["t2"].any()  # nobody plays more than 6 h in a day
     assert not markers.rule(t).any()  # a: long session but not £500; b: £500 but no long session or day
 
@@ -94,7 +91,6 @@ def test_rule_pairs_money_with_time():
             "t2": [False, True, False, True, False],
             "t3": [True, True, False, False, True],
             "t4": [True, True, True, False, True],
-            "t5": [False, False, False, False, True],
         },
         index=["t3_t1", "t4_t2", "t4_t1", "t2_only", "money_only"],
     )
@@ -108,7 +104,6 @@ def test_loss_triggers_include_the_threshold():
             "n_long_sessions": [0, 0, 0],
             "max_daily_active_hours": [0.0, 0.0, 0.0],
             "max_net_loss_gbp_30d": [500.0, 499.99, 150.0],
-            "total_wagered": [1.0, 2.0, 3.0],
         },
         index=["x", "y", "z"],
     )
@@ -125,26 +120,12 @@ def test_t2_marker():
     assert f.loc["p", "t2"]
 
 
-def test_t5_uses_a_cutoff_fitted_elsewhere():
-    q = pd.DataFrame(
-        {
-            "n_long_sessions": [0, 0, 0],
-            "max_daily_active_hours": [0.0, 0.0, 0.0],
-            "max_net_loss_gbp_30d": [0.0, 0.0, 0.0],
-            "total_wagered": [1.0, 2.0, 3.0],
-        },
-        index=["x", "y", "z"],
-    )
-    assert markers.flags(q, THRESHOLDS)["t5"].tolist() == [False, False, True]  # median of q: 2.0
-    assert markers.flags(q, THRESHOLDS, t5_cutoff=0.5)["t5"].tolist() == [True, True, True]
-
-
 def test_rule_labels_keep_na_rows_na():
     t = pd.DataFrame(
-        {"t1": [True, pd.NA], "t2": [True, pd.NA], "t3": [True, pd.NA], "t4": [True, pd.NA], "t5": [False, pd.NA]},
+        {"t1": [True, pd.NA], "t2": [True, pd.NA], "t3": [True, pd.NA], "t4": [True, pd.NA]},
         dtype="boolean",
     )
     labels = markers.rule_labels(t)
     assert list(labels.columns) == markers.MARKERS + ["rule"]
-    assert labels.iloc[0]["rule"] and not labels.iloc[0]["t5"]
+    assert labels.iloc[0]["rule"]
     assert labels.iloc[1].isna().all()

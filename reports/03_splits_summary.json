@@ -44,10 +44,6 @@
     "1101|4+": 72,
     "0001|4+": 63
   },
-  "t5_cutoff_eth": {
-    "train_stayers": 826.8225,
-    "all_eligible_stayers_for_comparison": 791.6475
-  },
   "balance_cohort": {
     "stayed": {
       "positives": 1609,
@@ -93,15 +89,6 @@
       "rate_test": 0.1025,
       "gap_train_test_pp": 0.02,
       "fold_spread_pp": 0.67
-    },
-    "t5": {
-      "positives": 80,
-      "positives_train": 65,
-      "positives_test": 15,
-      "rate_train": 0.0119,
-      "rate_test": 0.011,
-      "gap_train_test_pp": 0.1,
-      "fold_spread_pp": 0.64
     },
     "rule": {
       "positives": 437,
@@ -149,15 +136,6 @@
       "rate_test": 0.4268,
       "gap_train_test_pp": 0.95,
       "fold_spread_pp": 2.12
-    },
-    "t5": {
-      "positives": 80,
-      "positives_train": 65,
-      "positives_test": 15,
-      "rate_train": 0.0507,
-      "rate_test": 0.0457,
-      "gap_train_test_pp": 0.5,
-      "fold_spread_pp": 2.76
     },
     "rule": {
       "positives": 437,
