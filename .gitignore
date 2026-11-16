@@ -5,6 +5,10 @@ data/processed/*
 data/external/*
 !data/**/.gitkeep
 !data/README.md
+# The exchange rates are kept: their APIs can change, and they are small.
+# The raw data is not: python -m src.data.download rebuilds it from OSF.
+!data/external/eth_gbp_daily.csv
+!data/external/coinbase_eth_gbp_daily.csv
 
 # --- Trained model artefacts ---
 models/*

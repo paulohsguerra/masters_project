@@ -8,7 +8,7 @@ Where the split sits in the pipeline:
    shares nothing between players.
 1. **The split**, stratified on step 0.
 2. Everything fitted to data uses training players only: the T5 cutoff, the
-   choice of labelling rule, the scaler, DBSCAN and the SVM.
+   scalers, DBSCAN and the SVM.
 3. One final evaluation on the test players.
 
 The split therefore comes after the rule triggers and before anything is fitted.
@@ -30,8 +30,7 @@ UTC date with a bet:
 #14 draws 21-day *calendar* samples, and a player's day 1 is their first date
 in the sample, which may not be their first bet. Here each sample starts at
 the player's own first observed bet. Every player gets the full 21 days (#14:
-11 to 21), and a returning player is never taken for a new one. The calendar
-replication is ``src/features/sandor_bako.py``.
+11 to 21), and a returning player is never taken for a new one.
 
 Left-censoring: a player whose first bet falls within ``left_censor_days`` of
 the data start may have gambled before it (Etheroll was already live), so
@@ -44,6 +43,7 @@ Writes:
                                         no calendar times
     data/processed/splits.parquet       one row per player: cohort flags, ``stayed``,
                                         outcome triggers t1..t5, strat_key, set, fold
+                                        (the label is ``markers.RULE`` on t1..t4)
     reports/04_splits_summary.json      sizes, positives and balance
 
 Usage:
@@ -69,11 +69,6 @@ SUMMARY = PROJECT_ROOT / "reports" / "04_splits_summary.json"
 
 FIXED = ["t1", "t2", "t3", "t4"]  # fixed thresholds: safe to compute before the split
 CALENDAR = ["bet_time", "payout_time", "first_bet_time"]
-
-# An artificial start for the aligned clock, not a real date. to_clock() puts
-# every player's first bet here so that index_bets() and markers.py, which only
-# use time differences, run on aligned bets unchanged.
-EPOCH = pd.Timestamp("2000-01-01")
 
 
 def player_clock(bets: pd.DataFrame, session_gap_minutes: float) -> pd.DataFrame:
@@ -113,16 +108,10 @@ def aligned(clock: pd.DataFrame) -> pd.DataFrame:
 
     ``payout_time`` is unreliable (notebooks/00_preprocessing.ipynb, section 3.3).
     """
-    out = clock.drop(columns=CALENDAR + ["day", "session", "net_loss", "game"], errors="ignore")
+    out = clock.drop(columns=CALENDAR + ["day", "session"], errors="ignore")
     out.insert(1, "t_rel", out.pop("t_rel"))
     out.insert(2, "t_rel_minutes", out["t_rel"].dt.total_seconds() / 60)
     return out
-
-
-def to_clock(aligned_bets: pd.DataFrame) -> pd.DataFrame:
-    """Aligned bets with an artificial ``bet_time = EPOCH + t_rel`` (not a date),
-    so ``index_bets`` can rebuild sessions from them."""
-    return aligned_bets.assign(bet_time=EPOCH + aligned_bets["t_rel"])
 
 
 def player_table(clock: pd.DataFrame, s: dict) -> pd.DataFrame:
@@ -197,7 +186,7 @@ def assign_splits(key: pd.Series, test_size: float, n_splits: int, seed: int) ->
 
 
 def labels(players: pd.DataFrame) -> pd.DataFrame:
-    """``stayed`` and every rule-based label on the outcome window (``outcome_t1``..``t5``)."""
+    """``stayed``, the triggers and the ``rule`` label on the outcome window."""
     out = markers.rule_labels(players, "outcome_")
     out.insert(0, "stayed", players["stayed"].astype("boolean"))
     return out
@@ -246,8 +235,8 @@ def left_censor_sensitivity(players: pd.DataFrame, margins: list[int]) -> dict:
             "cohort": int(len(c)),
             "test": int(c["set"].eq("test").sum()),
             "stayed": int(lab["stayed"].sum()),
-            "any_rule": int(lab["any rule"].sum()),
-            "any_rule_rate": round(float(lab["any rule"].astype(float).mean()), 4),
+            "rule": int(lab["rule"].sum()),
+            "rule_rate": round(float(lab["rule"].astype(float).mean()), 4),
         }
     return out
 
@@ -256,7 +245,6 @@ def summarise(players: pd.DataFrame, s: dict, n_splits: int, t5: dict) -> dict:
     c = players[players["cohort"]]
     stayers = c[c["stayed"]]
     train = c[c["set"].eq("train")]
-    lab_train = labels(train)
     return {
         "seed": s["seed"],
         "test_size": s["test_size"],
@@ -278,15 +266,6 @@ def summarise(players: pd.DataFrame, s: dict, n_splits: int, t5: dict) -> dict:
         "t5_cutoff_eth": t5,
         "balance_cohort": balance(labels(c), c),
         "balance_stayers": balance(labels(stayers).drop(columns="stayed"), stayers),
-        # Step 3 chooses the labelling rule from these training-player rates only.
-        "rule_rates_train": {
-            name: {
-                "cohort": round(float(lab_train[name].astype(float).mean()), 4),
-                "stayers": round(float(lab_train.loc[train["stayed"].to_numpy(), name].astype(float).mean()), 4),
-            }
-            for name in lab_train.columns
-            if name != "stayed"
-        },
         "left_censor_sensitivity": left_censor_sensitivity(players, s["left_censor_sensitivity_days"]),
     }
 
@@ -350,7 +329,7 @@ def main() -> None:
     p = summary["players"]
     print(f"cohort: {p['cohort']:,} players ({p['cohort_stayed']:,} stayed) | train {p['train']:,} | "
           f"test {p['test']:,} | folds {p['per_fold']} | left-censored {p['left_censored']}")
-    for name in ("stayed", "any rule"):
+    for name in ("stayed", "rule"):
         b = summary["balance_cohort"][name]
         print(f"  {name}: train {b['rate_train']:.1%} | test {b['rate_test']:.1%} | gap {b['gap_train_test_pp']} pp")
     for path in (ALIGNED, SPLITS, SUMMARY):

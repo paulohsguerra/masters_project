@@ -1,8 +1,8 @@
 # Labelling thresholds
 
-The static thresholds for the rule-based labelling step (Objective 2): what each one is, where it comes from, how it is measured on bet-only data, and how many players it flags here. The five triggers follow the "Rule-based labelling" cell in `notebooks/00_project_diary.ipynb`. Values live in `config/regulatory_thresholds.yaml`. Reference numbers [#n] follow `references.md`.
+The static thresholds for the rule-based labelling step (Objective 1): what each one is, where it comes from, how it is measured on bet-only data, and how many players it flags here. The five triggers follow the "Rule-based labelling" cell in `notebooks/00_project_diary.ipynb`. Values live in `config/regulatory_thresholds.yaml`. Reference numbers [#n] follow `references.md`.
 
-Written 2026-10-09; updated 2026-10-10 to the diary's five triggers. Figures marked *(own check)* come from `python -m src.labelling.markers`. It writes the per-player triggers to `data/processed/markers.parquet` and every figure below to `reports/03_markers_summary.json`. The run uses:
+Written 2026-10-09; updated 2026-10-10 to the diary's five triggers. Figures marked *(own check)* are over each player's whole history. They come from the whole-history check `python -m src.labelling.markers` at commit `a829893` (removed when the pipeline was streamlined, since the label is now computed on the outcome window only, §4.1); `notebooks/01_risk_labels.ipynb` recomputes the five triggers on the same data and checks them against `src/labelling/markers.py`. The run uses:
 - `data/interim/clean_bets.parquet` (10,357 players, 1,743,478 bets);
 - sessions split after 60 min without a bet (`config/features.yaml`, following #14);
 - money converted to GBP at each bet's daily rate (section 3).
@@ -134,10 +134,12 @@ eth_gbp(D) = mean ETH/USD over UTC day D  ÷  USD per GBP on D
 
 **How to use it:**
 - `python -m src.data.eth_gbp --check` writes `data/external/eth_gbp_daily.csv` and runs the cross-check.
-- `load_bets(gbp=True)` in `src/features/common.py` adds `eth_gbp`, `bet_size_gbp`, `payout_size_gbp` and `net_loss_gbp`.
+- `add_gbp` in `src/data/eth_gbp.py` adds `eth_gbp`, `bet_size_gbp`, `payout_size_gbp` and `net_loss_gbp`; `notebooks/00_preprocessing.ipynb` writes them to `data/interim/clean_bets_gbp.parquet`.
 - The features themselves stay in ETH.
 
 ## 4. Combining the triggers
+
+*This comparison was made on whole histories (2026-10-09/10). The rule in use is in §4.1.*
 
 Proposed rule, following #5: a confident positive is **one strong trigger** (T2 or T3) **or several weaker ones together** (e.g. T5 and T1).
 
@@ -198,7 +200,7 @@ rates in the table above. On the training cohort:
   hours in a day without reaching £500.
 - It uses only the fixed thresholds T1–T4, so it is fully set before the split, and the
   stratification balances it (6.41% train, 6.44% test).
-- It is a subset of the broadest rule, so "any rule" does not change.
+- It is `markers.RULE` in `src/labelling/markers.py`, the only rule the code implements.
 
 ## 5. Prevalence check
 
@@ -214,30 +216,27 @@ Two notes:
 
 ## 6. Keeping the thresholds out of the SVM
 
-These are **level** triggers. They build the confident labels. To avoid label circularity (TASKS.md):
+These are **level** triggers. They build the label. So that the model cannot simply restate its label (Objective 3), `src/features/observation.py`:
 
-- **Keep these exact quantities out of the SVM feature set:**
-  - rolling 30-day GBP net loss;
-  - daily active hours;
-  - share of sessions over 60 min;
-  - total-wagered rank.
-- **Let the SVM learn from dynamic signals the triggers do not encode:**
-  - trajectory (wagered, bets and active-day slopes);
-  - variability (CV of bet size, daily bets CV);
-  - the chasing proxy.
+- **leaves out the quantities the triggers measure:**
+  - stake size and net loss (T3, T4);
+  - session length (T1) and session time per day (T2);
+  - total wagered (T5);
+  - and the number of active days and total bets, which mark negatives only known after the 21-day sample.
+- **keeps behaviour the triggers do not encode:**
+  - frequency (bets and sessions per active day, days between active days, increase in play frequency);
+  - the trend of daily bets;
+  - in-session pace, stake volatility and the number of games;
+  - two chasing metrics (Auer and Griffiths, 2023).
 
-  That is where its added value, and the contribution, lie (#12: trend and variance carry "over 40%" of model decisions).
+  That is where the model's added value lies (#12: trend and variance carry "over 40%" of model decisions).
 
-## 7. Open for step 3
+## 7. Open points
 
-- **Label window.** Labels computed over a player's whole history overlap the observation-window features (days 1–3). Define the label on the outcome window, or on data after the observation window, so that prediction is forward in time.
-- **Confident negatives.** The semi-supervised design also needs a confident-negative set (e.g. no trigger at all: 5,739 players, 55.4%), with the rest left unlabelled.
 - **Session-gap sensitivity.** T1 and T2 depend on the 60-min gap from #14. With a 15-min gap *(own check, 2026-10-10)*:
   - T1 falls to 2,376 players (22.9%) and T2 to 610 (5.9%);
   - T3 and T2 then flags 353 (3.4%), below the band;
   - T4 and T2 flags 477 (4.6%), inside it.
-
-  Report the chosen rule under both gaps.
 - **Automated play.** Some of the 671 players with a single session over 6 h may be scripts rather than people. Check their bet timing regularity before labelling them.
 
 ## Data sources for the conversion

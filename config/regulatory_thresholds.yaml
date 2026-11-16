@@ -1,15 +1,21 @@
-# Rule-based labelling thresholds (Objective 2)
+# Rule-based labelling thresholds (Objective 1, M2)
 #
 # Why each value, its source, and how many players it flags on this data:
 # references/thresholds.md. Reference numbers [#n] follow references/references.md.
-# Markers per player: python -m src.labelling.markers
+# Triggers per player: src/labelling/markers.py, applied to each player's
+# outcome window by python -m src.evaluation.split.
+#
+# The label is markers.RULE: (t4 and t2) or (t3 and t1), i.e. a heavy loss with
+# a long day, or an extremely heavy loss with a long session
+# (references/thresholds.md §4.1).
 #
 # Money is in GBP. Each bet is converted from ETH at the daily average rate of
 # its UTC day: `python -m src.data.eth_gbp` writes the rates, and
-# `src.features.common.load_bets(gbp=True)` adds the *_gbp columns.
+# `src.data.eth_gbp.add_gbp` adds the *_gbp columns
+# (notebooks/00_preprocessing.ipynb writes data/interim/clean_bets_gbp.parquet).
 #
-# These are level markers for building confident labels. Keep the exact
-# quantities out of the SVM feature set (label circularity, TASKS.md).
+# Keep these quantities out of the SVM feature set (src/features/observation.py),
+# so the model cannot restate its label.
 
 thresholds:
   # Triggers T1-T5 follow the "Rule-based labelling" cell in
@@ -39,22 +45,14 @@ thresholds:
   # loss here. Every T3 player is also a T4 player.
   heavy_loss_gbp_30d: 150
 
-  # A stricter money value, for sensitivity analysis only.
-  net_loss_gbp_30d_sensitivity: [1000]
-
   # T5 Top 5% gamblers: strictly above this percentile of total ETH wagered
   # (#16, after LaBrie et al. 2008): 389.41 ETH, 518 players. Involvement, not
   # harm (#8). [#1] footnote 76: Nordic operators must report losses of the top
   # 5% of spenders.
   top_wagered_percentile: 95
 
-  # Not a trigger, reported only. [#11] "7 or more gambling activities": every
-  # bet here is the same activity type (online casino dice/coin-flip/roll
-  # games), so distinct games are not activities in #11's sense.
-  many_activities: 7
-
-# Second denominator in reports/03_markers_summary.json: the candidate
-# minimum-activity cohort from the EDA (TASKS.md step 1).
+# Second denominator in notebooks/01_risk_labels.ipynb: the minimum-activity
+# cohort from the EDA (notebooks/01_eda.ipynb).
 cohort_min_bets: 30
 
 # Share of all players a labelling rule should flag: 4.5% PGSI 8+ among

@@ -5,7 +5,8 @@ import pytest
 
 from src.labelling import cluster
 
-CFG = {"min_samples_per_feature": 2, "eps": "knee", "metric": "euclidean"}
+CFG = {"min_samples_per_feature": 2, "eps": "knee", "metric": "euclidean",
+       "sensitivity": {"min_samples_per_feature": [1, 2], "eps_factors": [1.0, 1.25]}}
 
 
 def aligned(rows, gbp_per_eth=100.0):
@@ -49,7 +50,7 @@ def bets():
 def test_features_use_only_the_outcome_window(bets):
     f = cluster.features(bets, pd.Index(["a", "b"]), session_gap_minutes=60)
     assert list(f.index) == ["a"]  # b has no outcome bets
-    assert list(f.columns) == cluster.ALL_FEATURES
+    assert list(f.columns) == cluster.FEATURES
     a = f.loc["a"]
     assert a["ngames"] == pytest.approx(np.log10(4))
     assert a["ndays"] == 2
@@ -115,7 +116,7 @@ def test_fit_core_border_noise():
 def test_overlay_counts_flagged_players_per_kind():
     kind = pd.Series(["core", "core", "border", "noise"])
     lab = pd.DataFrame({"rule": [True, False, True, True]}).astype("boolean")
-    o = cluster.overlay(kind, lab, cluster.KINDS["dbscan"])["rule"]
+    o = cluster.overlay(kind, lab)["rule"]
     assert (o["core"]["flagged"], o["core"]["rate"]) == (1, 0.5)
     assert (o["border"]["flagged"], o["noise"]["flagged"]) == (1, 1)
     assert o["flagged_total"] == 3
@@ -133,121 +134,38 @@ def test_run_dbscan_is_fitted_on_its_input_only():
     assert out[["z_u", "z_v"]].mean().abs().max() < 1e-9
 
 
-def test_vif_matches_the_regression_definition():
-    rng = np.random.default_rng(1)
-    a = rng.normal(size=500)
-    x = pd.DataFrame({"a": a, "b": a + rng.normal(scale=0.5, size=500), "c": rng.normal(size=500)})
-    for col in x:
-        others = np.c_[np.ones(len(x)), x.drop(columns=col).to_numpy()]
-        fitted = others @ np.linalg.lstsq(others, x[col].to_numpy(), rcond=None)[0]
-        r2 = 1 - ((x[col] - fitted) ** 2).sum() / ((x[col] - x[col].mean()) ** 2).sum()
-        assert cluster.vif(x)[col] == pytest.approx(1 / (1 - r2))
+def test_jaccard():
+    a = pd.Series([True, True, False, False])
+    assert cluster.jaccard(a, pd.Series([True, False, True, False])) == pytest.approx(1 / 3)
+    assert cluster.jaccard(~a & a, ~a & a) == 1.0  # both empty
 
 
-def test_collinearity_names_the_most_correlated_pair():
-    rng = np.random.default_rng(2)
-    a = rng.normal(size=300)
-    x = pd.DataFrame({"a": a, "b": rng.normal(size=300), "c": a + rng.normal(scale=0.1, size=300)})
-    c = cluster.collinearity(x)
-    assert sorted(c["max_abs_r_pair"]) == ["a", "c"]
-    assert c["max_abs_r"] > 0.9
-    assert c["vif"]["b"] == pytest.approx(1, abs=0.05)
-
-
-def test_compare_two_fits():
-    a = pd.Series(["core", "core", "noise", "noise", "border"])
-    b = pd.Series(["core", "noise", "noise", "core", "core"])
-    c = cluster.compare(a, b, "dbscan", "dbscan")
-    assert c["kinds"]["noise"]["noise"] == 1
-    assert c["kinds"]["core"]["noise"] == 1
-    assert c["kinds"]["border"]["core"] == 1
-    assert c["highlight_jaccard"] == pytest.approx(1 / 3, abs=1e-4)  # 1 shared of 3 in either
-
-
-def test_compare_kmeans_with_dbscan():
-    a = pd.Series(["casual", "intensive", "intensive", "trimmed"])
-    b = pd.Series(["core", "core", "noise", "noise"])
-    c = cluster.compare(a, b, "kmeans", "dbscan")
-    assert c["kinds"]["intensive"] == {"core": 1, "border": 0, "noise": 1}
-    assert c["kinds"]["trimmed"]["noise"] == 1
-    assert c["highlight_jaccard"] == pytest.approx(1 / 3, abs=1e-4)  # intensive vs noise
-
-
-KMEANS = {"trim": 0.05, "runs": 10, "seed": 0, "max_iter": 100, "k_range": [2, 3]}
-
-
-def two_groups(seed=0):
-    """40 quiet players, 40 heavy players and 2 far outliers."""
-    rng = np.random.default_rng(seed)
-    quiet = rng.normal([0.5, 1, 0], 0.2, size=(40, 3))
-    heavy = rng.normal([2.5, 6, 0], 0.2, size=(40, 3))
-    far = np.array([[1.5, 3.5, 30.0], [1.5, 3.5, -30.0]])
-    return pd.DataFrame(np.r_[quiet, heavy, far], columns=["ngames", "ndays", "payout_total"])
-
-
-def test_trimmed_kmeans_trims_the_far_points_and_splits_the_groups():
-    z = cluster.standardise(two_groups())[0].to_numpy()
-    labels, centres, criterion = cluster.trimmed_kmeans(z, 2, trim=0.025, runs=5, seed=0)
-    assert (labels == -1).sum() == 2 and (labels[-2:] == -1).all()  # ceil(0.975 x 82) = 80 kept
-    assert len(set(labels[:40])) == 1 and len(set(labels[40:80])) == 1 and labels[0] != labels[40]
-    assert centres.shape == (2, 3) and criterion > 0
-
-
-def test_trimmed_kmeans_is_reproducible():
-    z = cluster.standardise(two_groups(1))[0].to_numpy()
-    a = cluster.trimmed_kmeans(z, 2, 0.05, runs=5, seed=7)
-    b = cluster.trimmed_kmeans(z, 2, 0.05, runs=5, seed=7)
-    assert np.array_equal(a[0], b[0]) and a[2] == b[2]
-
-
-def test_run_kmeans_names_the_busier_cluster_intensive():
-    out, params = cluster.run_kmeans(two_groups(), KMEANS | {"trim": 0.025})
-    assert set(out["kind"].iloc[:40]) == {"casual"} and set(out["kind"].iloc[40:80]) == {"intensive"}
-    assert out["kind"].iloc[80:].tolist() == ["trimmed", "trimmed"]
-    assert out["cluster"].iloc[[0, 40, 80]].tolist() == [0, 1, -1]
-    assert params["centres_z"]["intensive"]["ngames"] > params["centres_z"]["casual"]["ngames"]
-    assert params["silhouette"] > 0.8  # two tight, far-apart groups
-
-
-def test_silhouette_dunn_ignores_trimmed_points():
-    z = np.array([[0.0], [1.0], [10.0], [11.0], [500.0]])
-    labels = np.array([0, 0, 1, 1, -1])
-    sd = cluster.silhouette_dunn(z, labels)
-    assert sd["dunn"] == pytest.approx(9.0)  # closest pair across clusters 9, widest cluster 1
-    # Each point: 1 - (mean distance in its cluster) / (mean distance to the other cluster).
-    assert sd["silhouette"] == pytest.approx(np.mean([1 - 1 / 10.5, 1 - 1 / 9.5, 1 - 1 / 9.5, 1 - 1 / 10.5]), abs=1e-4)
-
-
-def test_k_sweep_reports_every_k():
-    rows = cluster.k_sweep(two_groups(), KMEANS)
-    assert [r["k"] for r in rows] == [2, 3]
-    assert rows[0]["silhouette"] > rows[1]["silhouette"]  # two groups: k = 2 fits best
-
-
-def test_play_features_length_and_value_of_play():
-    bets = aligned(
-        [
-            ("a", 0, 1, "observation", 5.0, 0.0, 0.5),  # ignored
-            # day 4: a 40-minute session (0, 30, 40), then a one-bet session at 200
-            ("a", 3 * DAY, 4, "outcome", 0.1, 0.0, 0.5),
-            ("a", 3 * DAY + 30, 4, "outcome", 1.0, 0.0, 0.5),
-            ("a", 3 * DAY + 40, 4, "outcome", 0.1, 0.0, 0.5),
-            ("a", 3 * DAY + 200, 4, "outcome", 1.0, 0.0, 0.5),
-            # day 5: a 10-minute session
-            ("a", 4 * DAY, 5, "outcome", 0.1, 0.0, 0.5),
-            ("a", 4 * DAY + 10, 5, "outcome", 1.0, 0.0, 0.5),
-        ]
+def test_build_clusters_training_stayers_on_the_configured_features():
+    rng = np.random.default_rng(0)
+    rows, ids = [], [f"p{i}" for i in range(40)]
+    for i, pid in enumerate(ids):
+        stake = 50.0 if i == 0 else rng.uniform(0.05, 0.2)  # p0 bets big: the outlier
+        for k in range(3 + i % 3):
+            rows.append((pid, (3 + k) * DAY + rng.uniform(0, 30), 4 + k, "outcome", stake, rng.uniform(0, 0.3), 0.5))
+    rows.append(("test_player", 3 * DAY, 4, "outcome", 99.0, 0.0, 0.5))  # never read
+    players = pd.DataFrame(
+        {
+            "cohort": True,
+            "set": ["train"] * 40 + ["test"],
+            "stayed": True,
+            "fold": [i % 5 for i in range(40)] + [-1],
+            **{f"outcome_t{m}": [i == 0 for i in range(41)] for m in range(1, 6)},
+        },
+        index=ids + ["test_player"],
     )
-    f = cluster.features(bets, pd.Index(["a"]), session_gap_minutes=60).loc["a"]
-    assert f["bets_per_day_log10"] == pytest.approx(np.log10(6 / 2))
-    assert f["session_median_min_log10"] == pytest.approx(np.log10(1 + 10))  # sessions of 40, 0 and 10 min
-    log_gbp = np.log10([10, 100, 10, 100, 10, 100])  # stakes x 100 GBP per ETH
-    assert f["bet_gbp_mean_log10"] == pytest.approx(log_gbp.mean())
-    assert f["bet_gbp_sd_log10"] == pytest.approx(log_gbp.std())
-
-
-def test_one_bet_player_has_zero_length_and_spread():
-    bets = aligned([("a", 0, 4, "outcome", 0.1, 0.0, 0.5)])
-    f = cluster.features(bets, pd.Index(["a"]), session_gap_minutes=60).loc["a"]
-    assert (f["bets_per_day_log10"], f["session_median_min_log10"], f["bet_gbp_sd_log10"]) == (0, 0, 0)
-    assert f["bet_gbp_mean_log10"] == pytest.approx(1.0)  # 0.1 ETH x 100 = 10 GBP
+    params = {"dbscan": CFG | {"features": ["ngames", "bet_max_log10"]}}
+    table, summary = cluster.build(aligned(rows), players, params, session_gap_minutes=60)
+    assert list(table.index) == sorted(ids)  # training stayers only
+    assert summary["features"] == ["ngames", "bet_max_log10"]
+    assert summary["fit"]["min_samples"] == 4
+    assert table.loc["p0", "kind"] == "noise"
+    assert summary["rule_overlay"]["rule"]["noise"]["flagged"] == 1  # p0 is flagged and noise
+    assert [r["fold_left_out"] for r in summary["fold_stability"]] == [0, 1, 2, 3, 4]
+    assert len(summary["sensitivity"]) == 4  # 2 min_samples x 2 eps factors
+    with pytest.raises(ValueError, match="not clustering features"):
+        cluster.build(aligned(rows), players, {"dbscan": CFG | {"features": ["bets_per_day_log10"]}}, 60)

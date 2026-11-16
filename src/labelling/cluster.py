@@ -1,61 +1,44 @@
-"""Clustering on Sándor & Bakó's clustering features over the outcome window
-(Objective 2): #14's trimmed k-means as the baseline, then DBSCAN.
+"""DBSCAN on the outcome window: is there a distinct group of risky players,
+and does it line up with the rule label? (Objective 2, C1)
 
 This is part of step 2 of the pipeline in ``src/evaluation/split.py``: it is
-fitted to data, so it uses training players only.
+fitted to data, so it uses training players only. Its result is reported, not
+used as a label or an SVM input.
 
 1. **Who.** Cohort players in the training set who stayed. A player who did
-   not stay has no outcome bets, so they have no clustering features; #14 gives
-   them ``label_addict = FALSE`` and does not cluster them either. Test players
-   are never read here.
-2. **Features.** #14's 8 clustering inputs (``sandor_bako.CLUSTER_FEATURES``)
-   over each player's outcome window (active days 4-10 inside the 21-day
-   sample), computed by ``sandor_bako.cluster_features`` on the aligned bets.
-   Bets stay in ETH, as in the replication. Two choices differ from #14's code:
+   not stay has no outcome bets, so no clustering features; Sándor & Bakó
+   (2024) [#14] do not cluster them either. Test players are never read here.
+2. **Features.** #14's 8 clustering inputs (``FEATURES``) over each player's
+   outcome window (active days 4-10 inside the 21-day sample), in ETH:
 
-   * a session ends after more than ``session_gap_minutes`` without a bet and
-     is counted inside the window. #14's code also counts the gap after the
-     window's last bet, and drops each player's last bet in the sample;
-   * a day is an active day, which is #14's UTC date with a bet.
+   * ``ngames``: log10 of bets;
+   * ``ndays``: active days;
+   * ``session_per_day``: sessions per active day. A session ends after more
+     than ``session_gap_minutes`` without a bet, counted inside the window;
+   * ``pwin_median``, ``pwin_width``: median and range of win probability, %;
+   * ``bet_max_log10``, ``bet_mean_log10``: largest and mean log10 stake;
+   * ``payout_total``: net payout (payouts - stakes).
 
-   Round 4 adds four features on the length of play and the value of bets over
-   the same window (``play_features``), and reuses #14's ``ndays``.
-
-3. **Standardise.** z-scores fitted on these players, as #14's ``scale()``
-   (which divides by the sample SD, not the population SD: every feature is
-   scaled by the same factor, so neither method's result changes). A z-score
-   depends on its own column only, so every round uses the same z-scores.
-4. **Cluster**, once per round in ``config/model_params.yaml``
-   (``clustering.rounds``), each a method on a named feature set:
-
-   * ``kmeans`` (round 1, the baseline): #14's
-     ``trimcluster::trimkmeans(k = 2, trim = .01, runs = 100)``
-     (``trimmed_kmeans``). The 1% of players furthest from both centres are
-     trimmed. #14 picks the intensive cluster by hand (``addict_clusters <-
-     c(1)``); here it is the cluster with the higher median ``ngames``. Kinds:
-     ``casual``, ``intensive``, ``trimmed`` (#14: ``label_addict = FALSE``).
-   * ``dbscan``: ``min_samples`` is ``min_samples_per_feature`` x the number
-     of features; ``eps: knee`` takes the knee of the sorted k-distance curve
-     (Ester et al., 1996), with k = ``min_samples``. Kinds: ``core`` (at least
-     ``min_samples`` players, themselves included, within ``eps``),
-     ``border`` (within ``eps`` of a core player, but not core) or ``noise``
-     (neither).
-
-The trimmed k-means is checked against #14's own data and Tables 2 and 3 by
-``python -m src.features.validate_sandor_bako``.
-
-The rule labels are not used to fit anything. The summary only cross-tabulates
-them against each result, for the overlays in ``notebooks/03_cluster.ipynb``.
+   ``dbscan.features`` in ``config/model_params.yaml`` picks which of them are
+   clustered (all 8 by default).
+3. **Standardise.** z-scores fitted on these players, as #14's ``scale()``.
+4. **Cluster.** ``min_samples`` is ``min_samples_per_feature`` x the number of
+   features (Schubert et al., 2017); ``eps: knee`` takes the knee of the
+   sorted k-distance curve (Ester et al., 1996), with k = ``min_samples``.
+   Kinds: ``core`` (at least ``min_samples`` players, themselves included,
+   within ``eps``), ``border`` (within ``eps`` of a core player, but not core)
+   or ``noise`` (neither).
+5. **Checks.** The rule label is not used to fit anything. The summary
+   cross-tabulates every trigger and the rule against the kinds, repeats the
+   fit over a grid of ``min_samples`` and ``eps`` (sensitivity), and refits
+   without each CV fold (stability).
 
 Writes:
-    data/processed/clusters.parquet     one row per training stayer: the 12
-                                        features and their z-scores; per round,
-                                        ``cluster_<round>`` and ``kind_<round>``
-                                        (and ``k_distance_<round>`` for DBSCAN)
-    reports/05_cluster_summary.json     the scaler; per round, its collinearity,
-                                        fit, rule overlay, sensitivity and
-                                        stability across folds; and how the
-                                        rounds compare
+    data/processed/clusters.parquet     one row per training stayer: the 8
+                                        features, their z-scores, ``cluster``,
+                                        ``kind`` and ``k_distance``
+    reports/05_cluster_summary.json     the scaler, the fit, the rule overlay,
+                                        the sensitivity grid and the fold stability
 
 Usage:
     python -m src.labelling.cluster
@@ -63,41 +46,32 @@ Usage:
 from __future__ import annotations
 
 import argparse
-import itertools
 import json
 
 import numpy as np
 import pandas as pd
 from sklearn.cluster import DBSCAN
-from sklearn.metrics import pairwise_distances, silhouette_score
 from sklearn.neighbors import NearestNeighbors
 from sklearn.preprocessing import StandardScaler
 
 from src.evaluation import split
-from src.features import sandor_bako
 from src.features.common import PROCESSED_DIR, PROJECT_ROOT, load_config
 
 CLUSTERS = PROCESSED_DIR / "clusters.parquet"
 SUMMARY = PROJECT_ROOT / "reports" / "05_cluster_summary.json"
 
-FEATURES = sandor_bako.CLUSTER_FEATURES
-# Round 4: length of play and value of bets (with #14's ``ndays``).
-PLAY_FEATURES = ["bets_per_day_log10", "session_median_min_log10", "bet_gbp_mean_log10", "bet_gbp_sd_log10"]
-ALL_FEATURES = FEATURES + PLAY_FEATURES
-# Each method's kinds of player, from typical to out of the ordinary, and the
-# kind it marks as out of the ordinary.
-KINDS = {"kmeans": ["casual", "intensive", "trimmed"], "dbscan": ["core", "border", "noise"]}
-HIGHLIGHT = {"kmeans": "intensive", "dbscan": "noise"}
-BET_COLUMNS = [
-    "player_id",
-    "t_rel_minutes",
-    "active_day",
-    "window",
-    "bet_size",
-    "payout_size",
-    "success_probability",
-    "bet_size_gbp",
+FEATURES = [
+    "ngames",
+    "ndays",
+    "session_per_day",
+    "pwin_median",
+    "pwin_width",
+    "bet_max_log10",
+    "bet_mean_log10",
+    "payout_total",
 ]
+KINDS = ["core", "border", "noise"]
+BET_COLUMNS = ["player_id", "t_rel_minutes", "active_day", "window", "bet_size", "payout_size", "success_probability"]
 
 
 def training_stayers(players: pd.DataFrame) -> pd.Index:
@@ -105,195 +79,43 @@ def training_stayers(players: pd.DataFrame) -> pd.Index:
     return players.index[players["cohort"] & players["set"].eq("train") & players["stayed"]]
 
 
-def outcome_bets(aligned: pd.DataFrame, ids: pd.Index, session_gap_minutes: float) -> pd.DataFrame:
-    """The outcome bets of ``ids``, with the columns ``sandor_bako.cluster_features`` reads.
+def features(aligned: pd.DataFrame, ids: pd.Index, session_gap_minutes: float) -> pd.DataFrame:
+    """``FEATURES`` over the outcome window of ``ids``, one row per player.
 
-    ``session_break`` marks a bet followed by more than ``session_gap_minutes``
-    without a bet *inside the window*, so sessions = breaks + 1.
+    A session break is a bet followed by more than ``session_gap_minutes``
+    without a bet *inside the window*, so sessions = breaks + 1. Players with
+    no outcome bets are absent.
     """
     out = aligned[aligned["window"].eq("outcome") & aligned["player_id"].isin(ids)]
     out = out.sort_values(["player_id", "t_rel_minutes"], kind="stable")
     gap_next = out.groupby("player_id", sort=False)["t_rel_minutes"].shift(-1) - out["t_rel_minutes"]
-    return out.assign(
-        date=out["active_day"],
+    out = out.assign(
         pwin=out["success_probability"] * 100,
         log10_bet=np.log10(out["bet_size"]),
         payout_value=out["payout_size"] - out["bet_size"],
         session_break=gap_next > session_gap_minutes,
     )
-
-
-def play_features(out: pd.DataFrame) -> pd.DataFrame:
-    """Length of play and value of bets over the outcome window, one row per player.
-
-    * ``bets_per_day_log10``: log10 of bets per active day.
-    * ``session_median_min_log10``: log10(1 + the median session length in
-      minutes). A session runs from its first bet to its last, so a one-bet
-      session lasts 0 minutes (hence the 1 +). Sessions are those of
-      ``outcome_bets``.
-    * ``bet_gbp_mean_log10``, ``bet_gbp_sd_log10``: mean and SD (population) of
-      log10 stake in GBP, at each bet's daily ETH/GBP rate, like the rules'
-      money thresholds.
-    """
-    player = out["player_id"]
-    starts = out["session_break"].groupby(player, sort=False).shift(fill_value=False)
-    session = starts.astype("int64").groupby(player, sort=False).cumsum().rename("session")
-    t = out.groupby([player, session], sort=False)["t_rel_minutes"]
-    minutes = (t.max() - t.min()).groupby(level=0, sort=False).median()
-    g = out.groupby(player, sort=False)
-    stake = np.log10(out["bet_size_gbp"]).groupby(player, sort=False)
-    return pd.DataFrame(
+    g = out.groupby("player_id", sort=False)
+    ndays = g["active_day"].nunique()
+    f = pd.DataFrame(
         {
-            "bets_per_day_log10": np.log10(g.size() / g["active_day"].nunique()),
-            "session_median_min_log10": np.log10(1 + minutes),
-            "bet_gbp_mean_log10": stake.mean(),
-            "bet_gbp_sd_log10": stake.std(ddof=0),
+            "ngames": np.log10(g.size()),
+            "ndays": ndays,
+            "session_per_day": (g["session_break"].sum() + 1) / ndays,
+            "pwin_median": g["pwin"].median(),
+            "pwin_width": g["pwin"].max() - g["pwin"].min(),
+            "bet_max_log10": g["log10_bet"].max(),
+            "bet_mean_log10": g["log10_bet"].mean(),
+            "payout_total": g["payout_value"].sum(),
         }
     )
-
-
-def features(aligned: pd.DataFrame, ids: pd.Index, session_gap_minutes: float) -> pd.DataFrame:
-    """#14's 8 clustering features and the 4 play features over the outcome
-    window, one row per player.
-
-    Players with no outcome bets are absent.
-    """
-    out = outcome_bets(aligned, ids, session_gap_minutes)
-    f = sandor_bako.cluster_features(out).join(play_features(out))
-    return f[ALL_FEATURES].sort_index().rename_axis("player_id")
-
-
-def vif(x: pd.DataFrame) -> pd.Series:
-    """Variance inflation factor of each column: 1 / (1 - R²) of that column
-    regressed on the others, i.e. the diagonal of the inverse correlation matrix."""
-    return pd.Series(np.diag(np.linalg.inv(x.corr().to_numpy())), index=x.columns)
-
-
-def collinearity(x: pd.DataFrame) -> dict:
-    """The most correlated pair (Pearson) and every column's VIF."""
-    r = x.corr().where(~np.eye(x.shape[1], dtype=bool)).abs().stack()
-    pair = r.idxmax()
-    return {
-        "max_abs_r": round(float(r.max()), 4),
-        "max_abs_r_pair": list(pair),
-        "vif": {k: round(float(v), 4) for k, v in vif(x).items()},
-    }
+    return f[FEATURES].sort_index().rename_axis("player_id")
 
 
 def standardise(x: pd.DataFrame) -> tuple[pd.DataFrame, StandardScaler]:
     """z-scores (population SD), fitted on ``x``."""
     scaler = StandardScaler().fit(x)
     return pd.DataFrame(scaler.transform(x), index=x.index, columns=x.columns), scaler
-
-
-# --- Round 1: #14's trimmed k-means ----------------------------------------
-
-
-def _trim_assign(z: np.ndarray, centres: np.ndarray, n_in: int) -> tuple[np.ndarray, np.ndarray]:
-    """Nearest centre for the ``n_in`` points closest to any centre; -1 for the
-    rest. Also returns every point's squared distance to its nearest centre."""
-    d2 = ((z[:, None, :] - centres[None, :, :]) ** 2).sum(axis=2)
-    nearest = d2.argmin(axis=1)
-    dmin = d2[np.arange(len(z)), nearest]
-    keep = np.zeros(len(z), dtype=bool)
-    keep[np.argsort(dmin, kind="stable")[:n_in]] = True
-    return np.where(keep, nearest, -1), dmin
-
-
-def trimmed_kmeans(
-    z: np.ndarray, k: int, trim: float, runs: int, seed: int, max_iter: int = 100
-) -> tuple[np.ndarray, np.ndarray, float]:
-    """Trimmed k-means (Cuesta-Albertos et al., 1997), as ``trimcluster::trimkmeans``.
-
-    Each run starts from ``k`` distinct random points as centres and repeats
-    concentration steps: keep the ceil((1 - trim) n) points closest to their
-    nearest centre, assign them to it, and move each centre to the mean of its
-    points, until the assignment stops changing. The run with the smallest
-    trimmed criterion (mean squared distance of the kept points to their
-    centre) wins.
-
-    Returns the labels (0..k-1; -1 = trimmed), the centres and the criterion.
-    """
-    rng = np.random.default_rng(seed)
-    n = len(z)
-    n_in = int(np.ceil((1 - trim) * n))
-    best = (np.inf, None, None)
-    for _ in range(runs):
-        centres = z[rng.choice(n, size=k, replace=False)].astype(float)
-        labels, _ = _trim_assign(z, centres, n_in)
-        for _ in range(max_iter):
-            for c in range(k):
-                if (labels == c).any():
-                    centres[c] = z[labels == c].mean(axis=0)
-            new, _ = _trim_assign(z, centres, n_in)
-            if np.array_equal(new, labels):
-                break
-            labels = new
-        labels, dmin = _trim_assign(z, centres, n_in)
-        criterion = float(dmin[labels >= 0].sum() / n_in)
-        if criterion < best[0]:
-            best = (criterion, labels, centres.copy())
-    return best[1], best[2], best[0]
-
-
-def silhouette_dunn(z: np.ndarray, labels: np.ndarray) -> dict:
-    """Average silhouette width and Dunn index of the non-trimmed points, as
-    ``fpc::cluster.stats`` in #14's code. Dunn = the smallest distance between
-    two clusters / the largest distance inside one."""
-    kept = labels >= 0
-    zk, lk = z[kept], labels[kept]
-    d = pairwise_distances(zk)
-    same = lk[:, None] == lk[None, :]
-    return {
-        "silhouette": round(float(silhouette_score(d, lk, metric="precomputed")), 4),
-        "dunn": round(float(d[~same].min() / d[same].max()), 4),
-    }
-
-
-def run_kmeans(x: pd.DataFrame, cfg: dict) -> tuple[pd.DataFrame, dict]:
-    """Standardise and fit #14's trimmed k-means with k = 2, all on ``x``.
-
-    ``cluster`` is 1 for the intensive cluster (the higher median ``ngames``),
-    0 for the casual one and -1 for the trimmed players.
-    """
-    z, scaler = standardise(x)
-    labels, centres, criterion = trimmed_kmeans(z.to_numpy(), 2, cfg["trim"], cfg["runs"], cfg["seed"], cfg["max_iter"])
-    ngames = x["ngames"].to_numpy()
-    intensive = int(np.argmax([np.median(ngames[labels == c]) for c in (0, 1)]))
-    cluster = np.select([labels == intensive, labels >= 0], [1, 0], default=-1)
-    kind = np.array(KINDS["kmeans"])[np.where(cluster < 0, 2, cluster)]
-    out = z.add_prefix("z_").assign(cluster=cluster, kind=kind)
-    params = {
-        "k": 2,
-        "trim": cfg["trim"],
-        "runs": cfg["runs"],
-        "seed": cfg["seed"],
-        "criterion": round(criterion, 6),
-        "centres_z": {
-            name: dict(zip(x.columns, np.round(centres[c], 4).tolist()))
-            for name, c in (("casual", 1 - intensive), ("intensive", intensive))
-        },
-        "scaler": scaler,
-    } | silhouette_dunn(z.to_numpy(), labels)
-    return out, params
-
-
-def k_sweep(x: pd.DataFrame, cfg: dict) -> list[dict]:
-    """Silhouette and Dunn for every k in ``k_range``: #14's paper says these
-    chose k = 2, while its code fixes k = 2."""
-    z = standardise(x)[0].to_numpy()
-    rows = []
-    for k in cfg["k_range"]:
-        labels, _, criterion = trimmed_kmeans(z, k, cfg["trim"], cfg["runs"], cfg["seed"], cfg["max_iter"])
-        sizes = np.bincount(labels[labels >= 0], minlength=k)
-        rows.append(
-            {"k": k, "criterion": round(criterion, 4), "smallest_cluster_share": round(float(sizes.min() / len(z)), 4)}
-            | silhouette_dunn(z, labels)
-        )
-    return rows
-
-
-# --- Rounds 2 and 3: DBSCAN --------------------------------------------------
 
 
 def k_distance(z: np.ndarray, k: int) -> np.ndarray:
@@ -352,13 +174,13 @@ def run_dbscan(
     return out, params
 
 
-def describe_dbscan(kind: pd.Series, cluster: pd.Series) -> dict:
+def describe(kind: pd.Series, cluster: pd.Series) -> dict:
     sizes = cluster[cluster >= 0].value_counts().sort_index()
     return {
         "n_clusters": int(len(sizes)),
         "cluster_sizes": {int(k): int(v) for k, v in sizes.items()},
         "largest_cluster_share": round(float(sizes.max() / len(kind)), 4) if len(sizes) else 0.0,
-        "kinds": {k: int(kind.eq(k).sum()) for k in KINDS["dbscan"]},
+        "kinds": {k: int(kind.eq(k).sum()) for k in KINDS},
         "noise_share": round(float(kind.eq("noise").mean()), 4),
     }
 
@@ -366,7 +188,7 @@ def describe_dbscan(kind: pd.Series, cluster: pd.Series) -> dict:
 def sensitivity(x: pd.DataFrame, cfg: dict, flagged: pd.Series) -> list[dict]:
     """Cluster count and noise for every ``min_samples`` x eps factor in the
     config grid, with ``min_samples`` = each multiple x the number of features
-    and eps = factor x that ``min_samples``'s knee. ``flagged`` is one rule
+    and eps = factor x that ``min_samples``'s knee. ``flagged`` is the rule
     label, shown against noise for reading only."""
     rows = []
     for per_feature in cfg["sensitivity"]["min_samples_per_feature"]:
@@ -376,7 +198,7 @@ def sensitivity(x: pd.DataFrame, cfg: dict, flagged: pd.Series) -> list[dict]:
             noise = out["kind"].eq("noise")
             rows.append(
                 {"min_samples": ms, "eps_factor": factor, "eps": round(params["eps"], 4)}
-                | describe_dbscan(out["kind"], out["cluster"])
+                | describe(out["kind"], out["cluster"])
                 | {
                     "flagged_share_of_noise": round(float(flagged[noise].mean()), 4) if noise.any() else None,
                     "noise_share_of_flagged": round(float(noise[flagged].mean()), 4),
@@ -385,22 +207,9 @@ def sensitivity(x: pd.DataFrame, cfg: dict, flagged: pd.Series) -> list[dict]:
     return rows
 
 
-# --- Every round ---------------------------------------------------------------
-
-
-def run(method: str, x: pd.DataFrame, params: dict) -> tuple[pd.DataFrame, dict]:
-    """One round: ``method`` (``kmeans`` or ``dbscan``) on ``x``, with its
-    block of ``config/model_params.yaml``."""
-    if method == "kmeans":
-        return run_kmeans(x, params["kmeans"])
-    if method == "dbscan":
-        return run_dbscan(x, params["dbscan"])
-    raise ValueError(f"unknown clustering method: {method}")
-
-
-def overlay(kind: pd.Series, lab: pd.DataFrame, kinds: list[str]) -> dict:
-    """For every rule label and every kind: players, flagged players, the
-    flagged share, and the kind's share of all flagged players."""
+def overlay(kind: pd.Series, lab: pd.DataFrame) -> dict:
+    """For every label and every kind: players, flagged players, the flagged
+    share, and the kind's share of all flagged players."""
     out = {}
     for name in lab.columns:
         flagged = lab[name].astype(bool)
@@ -411,7 +220,7 @@ def overlay(kind: pd.Series, lab: pd.DataFrame, kinds: list[str]) -> dict:
                 "rate": round(float(flagged[kind.eq(k)].mean()), 4) if kind.eq(k).any() else None,
                 "share_of_flagged": round(float(kind[flagged].eq(k).mean()), 4) if flagged.any() else None,
             }
-            for k in kinds
+            for k in KINDS
         } | {"flagged_total": int(flagged.sum())}
     return out
 
@@ -421,111 +230,59 @@ def jaccard(a: pd.Series, b: pd.Series) -> float:
     return float((a & b).sum() / union) if union else 1.0
 
 
-def fold_stability(method: str, x: pd.DataFrame, folds: pd.Series, params: dict, kind: pd.Series) -> list[dict]:
-    """Refit the round (scaler included) without each CV fold, and compare its
-    highlighted players (intensive or noise) with the full fit on the players
-    both fits saw."""
-    highlight = HIGHLIGHT[method]
+def fold_stability(x: pd.DataFrame, folds: pd.Series, cfg: dict, kind: pd.Series) -> list[dict]:
+    """Refit (scaler included) without each CV fold, and compare its noise
+    players with the full fit on the players both fits saw."""
     rows = []
     for f in sorted(folds.unique()):
         keep = folds.index[folds.ne(f)]
-        out, p = run(method, x.loc[keep], params)
-        b = out["kind"].eq(highlight)
+        out, p = run_dbscan(x.loc[keep], cfg)
+        noise = out["kind"].eq("noise")
         rows.append(
             {
                 "fold_left_out": int(f),
                 "players": int(len(keep)),
-                **({"eps": round(p["eps"], 4)} if "eps" in p else {}),
-                f"{highlight}_share": round(float(b.mean()), 4),
-                f"{highlight}_jaccard_vs_full_fit": round(jaccard(kind.loc[keep].eq(highlight), b), 4),
+                "eps": round(p["eps"], 4),
+                "noise_share": round(float(noise.mean()), 4),
+                "noise_jaccard_vs_full_fit": round(jaccard(kind.loc[keep].eq("noise"), noise), 4),
             }
         )
     return rows
 
 
-def compare(kind_a: pd.Series, kind_b: pd.Series, method_a: str, method_b: str) -> dict:
-    """How two rounds line up: a kind x kind count table and the Jaccard overlap
-    of their highlighted players."""
-    table = pd.crosstab(kind_a, kind_b).reindex(index=KINDS[method_a], columns=KINDS[method_b], fill_value=0)
-    return {
-        "kinds": {a: {b: int(table.loc[a, b]) for b in table.columns} for a in table.index},
-        "highlight_jaccard": round(jaccard(kind_a.eq(HIGHLIGHT[method_a]), kind_b.eq(HIGHLIGHT[method_b])), 4),
-    }
-
-
-def summarise_fit(method: str, out: pd.DataFrame, p: dict, n_cohort: int) -> dict:
-    kind, cluster = out["kind"], out["cluster"]
-    if method == "dbscan":
-        fitted = {k: round(v, 4) if isinstance(v, float) else v for k, v in p.items() if k != "scaler"}
-        return fitted | describe_dbscan(kind, cluster)
-    fitted = {k: v for k, v in p.items() if k != "scaler"}
-    return fitted | {
-        "kinds": {k: int(kind.eq(k).sum()) for k in KINDS["kmeans"]},
-        "intensive_share_of_stayers": round(float(kind.eq("intensive").mean()), 4),
-        # #14's Table 3 prevalence: the intensive label over the whole cohort.
-        "intensive_share_of_cohort": round(float(kind.eq("intensive").sum() / n_cohort), 4),
-    }
-
-
 def build(aligned: pd.DataFrame, players: pd.DataFrame, params: dict, session_gap_minutes: float):
-    """The player table (features, z-scores and, per round, cluster, kind and
-    the DBSCAN k-distance) and the summary. ``params`` is the whole
-    ``config/model_params.yaml``."""
-    cfg = params["clustering"]
+    """The player table (features, z-scores, cluster, kind, k-distance) and the
+    summary. ``params`` is the whole ``config/model_params.yaml``."""
+    cfg = params["dbscan"]
+    unknown = set(cfg["features"]) - set(FEATURES)
+    if unknown:
+        raise ValueError(f"dbscan.features names columns that are not clustering features: {sorted(unknown)}")
     ids = training_stayers(players)
-    x = features(aligned, ids, session_gap_minutes)
+    x = features(aligned, ids, session_gap_minutes)[cfg["features"]]
     if len(x) != len(ids):
         raise ValueError(f"{len(ids) - len(x)} training stayers have no outcome bets")
-    unknown = {f for cols in cfg["feature_sets"].values() for f in cols} - set(ALL_FEATURES)
-    if unknown:
-        raise ValueError(f"feature sets name columns that are not clustering features: {sorted(unknown)}")
 
-    z, scaler = standardise(x)
-    table = x.join(z.add_prefix("z_"))
+    out, p = run_dbscan(x, cfg)
+    table = x.join(out)
     lab = split.labels(players.loc[x.index]).drop(columns="stayed")
-    folds = players.loc[x.index, "fold"]
     train = players[players["cohort"] & players["set"].eq("train")]
-
-    rounds = {}
-    for name, r in cfg["rounds"].items():
-        method, cols = r["method"], cfg["feature_sets"][r["features"]]
-        out, p = run(method, x[cols], params)
-        table[f"cluster_{name}"] = out["cluster"]
-        table[f"kind_{name}"] = out["kind"]
-        if method == "dbscan":
-            table[f"k_distance_{name}"] = out["k_distance"]
-        rounds[name] = {
-            "method": method,
-            "feature_set": r["features"],
-            "features": list(cols),
-            "highlight": HIGHLIGHT[method],
-            "collinearity": collinearity(x[cols]),
-            "fit": summarise_fit(method, out, p, len(train)),
-            "rule_overlay": overlay(out["kind"], lab, KINDS[method]),
-            "fold_stability": fold_stability(method, x[cols], folds, params, out["kind"]),
-        }
-        if method == "kmeans":
-            rounds[name]["k_sweep"] = k_sweep(x[cols], params["kmeans"])
-        else:
-            rounds[name]["sensitivity"] = sensitivity(x[cols], params["dbscan"], lab["any rule"].astype(bool))
-
     summary = {
         "players": {
             "train_cohort": int(len(train)),
             "train_stayed": int(len(ids)),
             "train_not_stayed_not_clustered": int(len(train) - len(ids)),
         },
-        "features": ALL_FEATURES,
+        "features": list(x.columns),
         "session_gap_minutes": session_gap_minutes,
         "scaler": {
-            "mean": dict(zip(ALL_FEATURES, np.round(scaler.mean_, 6).tolist())),
-            "sd": dict(zip(ALL_FEATURES, np.round(scaler.scale_, 6).tolist())),
+            "mean": dict(zip(x.columns, np.round(p["scaler"].mean_, 6).tolist())),
+            "sd": dict(zip(x.columns, np.round(p["scaler"].scale_, 6).tolist())),
         },
-        "rounds": rounds,
-        "comparison": {
-            f"{a} vs {b}": compare(table[f"kind_{a}"], table[f"kind_{b}"], rounds[a]["method"], rounds[b]["method"])
-            for a, b in itertools.combinations(cfg["rounds"], 2)
-        },
+        "fit": {k: round(v, 4) if isinstance(v, float) else v for k, v in p.items() if k != "scaler"}
+        | describe(out["kind"], out["cluster"]),
+        "rule_overlay": overlay(out["kind"], lab),
+        "sensitivity": sensitivity(x, cfg, lab["rule"].astype(bool)),
+        "fold_stability": fold_stability(x, players.loc[x.index, "fold"], cfg, out["kind"]),
     }
     return table, summary
 
@@ -548,17 +305,13 @@ def main() -> None:
     table, summary = build(aligned, players, params, gap)
     write(table, summary)
 
-    print(f"training stayers clustered: {len(table):,}")
-    for i, (name, s) in enumerate(summary["rounds"].items(), 1):
-        f, h = s["fit"], s["highlight"]
-        rule = s["rule_overlay"]["any rule"][h]
-        setting = (f"k {f['k']}, trim {f['trim']}, silhouette {f['silhouette']}, Dunn {f['dunn']}"
-                   if s["method"] == "kmeans" else f"min_samples {f['min_samples']}, eps {f['eps']:.3f}")
-        print(f"round {i} [{name}] {len(s['features'])} features | {setting}")
-        print(f"  kinds {f['kinds']} | any rule flags {rule['rate']:.1%} of {h}, "
-              f"which holds {rule['share_of_flagged']:.1%} of the flagged")
-    for name, c in summary["comparison"].items():
-        print(f"{name}: highlighted players Jaccard {c['highlight_jaccard']:.2f}")
+    f, rule = summary["fit"], summary["rule_overlay"]["rule"]["noise"]
+    print(f"training stayers clustered: {len(table):,} on {len(summary['features'])} features | "
+          f"min_samples {f['min_samples']}, eps {f['eps']:.3f}")
+    print(f"  {f['n_clusters']} cluster(s), kinds {f['kinds']} | the rule flags {rule['rate']:.1%} of noise, "
+          f"which holds {rule['share_of_flagged']:.1%} of the flagged")
+    stab = [r["noise_jaccard_vs_full_fit"] for r in summary["fold_stability"]]
+    print(f"  noise Jaccard across folds {min(stab):.2f}-{max(stab):.2f}")
     for path in (CLUSTERS, SUMMARY):
         print(f"wrote {path.relative_to(PROJECT_ROOT)}")
 

@@ -44,12 +44,7 @@
     "first_overlap_day": "2018-09-07",
     "median_abs_pct_diff": 0.302,
     "p95_abs_pct_diff": 1.944,
-    "max_abs_pct_diff": 5.393,
-    "max_abs_pct_diff_day": "2018-09-08",
-    "median_pct_diff_to_2019_01": -1.158,
-    "p95_abs_pct_diff_to_2019_01": 2.802,
-    "median_pct_diff_from_2019_02": -0.17,
-    "p95_abs_pct_diff_from_2019_02": 0.646
+    "max_abs_pct_diff": 5.393
   },
   "totals": {
     "wagered_eth": 2214015.21,

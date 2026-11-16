@@ -75,18 +75,19 @@ def test_features_use_only_the_observation_window():
         + session("p", 9000, [99] * 5, day=4, window="outcome")          # outcome: ignored
     )
     f = observation.features(aligned(rows), 60, CFG).loc["p"]
-    assert f["bets_log10"] == pytest.approx(np.log10(6))
-    assert f["bets_per_day_log10"] == pytest.approx(np.log10(3))
+    assert f["bets_per_day_log10"] == pytest.approx(np.log10(3))  # the 5 outcome bets are not counted
     assert f["sessions_per_day"] == pytest.approx(1.0)
-    assert f["session_median_min_log10"] == pytest.approx(np.log10(1 + 2))  # sessions of 1 and 3 minutes
-    assert f["stake_max_log10"] == pytest.approx(np.log10(1000))  # 10 ETH x 100; the 99 ETH bets are outcome
-    assert f["stake_change_log10"] == pytest.approx(np.log10(1000) - np.log10(100))
-    assert f["bets_change_log10"] == pytest.approx(np.log10(4) - np.log10(2))
-    net = (2 - 2 + 40) * 100.0  # lost 1+1-2 on day 1, 40 on day 2 (ETH x 100)
-    assert f["net_loss_slog10"] == pytest.approx(np.log10(1 + net))
-    assert f["pwin_median"] == pytest.approx(50)
+    assert f["stake_volatility"] == pytest.approx(np.std(np.log10([1, 1, 10, 10, 10, 10])))  # not the 99 ETH bets
     assert f["chase_within_undefined"] == 1 and f["chase_within"] == 0  # the day-2 session has constant stakes
     assert list(observation.features(aligned(rows), 60, CFG).columns) == observation.FEATURES
+
+
+def test_features_leave_out_what_the_rules_threshold():
+    # Stake size, net loss, session length and the day count are what the rule and the
+    # leak are made of; none may be an SVM input.
+    banned = ("stake_mean", "stake_max", "net_loss", "session_median", "wagered", "bets_log10", "active_days")
+    assert not [f for f in observation.FEATURES if f.startswith(banned)]
+    assert not {"bet_size_gbp", "net_loss_gbp"} & set(observation.BET_COLUMNS)
 
 
 def test_three_day_trend():

@@ -6,17 +6,12 @@ from src.data.eth_gbp import add_gbp
 from src.features.common import index_bets
 from src.labelling import markers
 
-CFG = {
-    "thresholds": {
-        "long_session_minutes": 60,
-        "daily_active_hours": 6,
-        "extreme_loss_gbp_30d": 500,
-        "heavy_loss_gbp_30d": 150,
-        "net_loss_gbp_30d_sensitivity": [1000],
-        "top_wagered_percentile": 50,
-        "many_activities": 7,
-    },
-    "cohort_min_bets": 3,
+THRESHOLDS = {
+    "long_session_minutes": 60,
+    "daily_active_hours": 6,
+    "extreme_loss_gbp_30d": 500,
+    "heavy_loss_gbp_30d": 150,
+    "top_wagered_percentile": 50,
 }
 
 
@@ -52,10 +47,11 @@ def bets():
 
 
 def test_sessions_and_long_session_marker(bets):
+    minutes = markers.session_minutes(bets)
+    assert minutes.loc["a"].tolist() == [90.0, 0.0]  # one 90-min session, then a one-bet session
+    assert minutes.loc["c"].tolist() == [0.0]  # a one-bet session lasts 0
     q = markers.quantities(bets, long_session_minutes=60)
-    assert q.loc["a", "n_sessions"] == 2 and q.loc["a", "n_long_sessions"] == 1
-    assert q.loc["a", "max_session_hours"] == pytest.approx(1.5)
-    assert q.loc["c", "max_session_hours"] == 0  # one-bet session lasts 0
+    assert q.loc["a", "n_long_sessions"] == 1 and q.loc["c", "n_long_sessions"] == 0
 
 
 def test_daily_active_hours_credit_the_earlier_bets_day():
@@ -76,28 +72,33 @@ def test_rolling_30_day_window_excludes_its_start(bets):
     q = markers.quantities(bets, long_session_minutes=60)
     # a: £300 on Jan 1 10:00 and Jan 31 10:00 -> window (Jan 1 10:00, Jan 31 10:00]
     assert q.loc["a", "max_net_loss_gbp_30d"] == pytest.approx(300.0)
-    # ...but both losses fall in January, so the calendar-month reading differs
-    assert q.loc["a", "max_net_loss_gbp_month"] == pytest.approx(600.0)
     assert q.loc["b", "max_net_loss_gbp_30d"] == pytest.approx(600.0)
 
 
-def test_flags_and_rules(bets):
-    table, report = markers.build(bets, CFG)
-    t = table.set_index("player_id")
+def test_flags(bets):
+    t = markers.flags(markers.quantities(bets, THRESHOLDS["long_session_minutes"]), THRESHOLDS)
     assert t.loc["a", "t1"] and not t.loc["b", "t1"]
     # a loses at most £300 in 30 days, b £600: both heavy (t4), only b extreme (t3)
     assert t.loc["b", "t3"] and not t.loc["a", "t3"]
     assert t.loc["a", "t4"] and t.loc["b", "t4"] and not t.loc["c", "t4"]
     # total wagered a 6.2, b 6.0, c 0.1: median 6.0, strictly above -> a only
     assert t.loc["a", "t5"] and not t.loc["b", "t5"]
-    assert t.loc["a", "n_markers"] == 3 and t.loc["b", "n_markers"] == 2
-    assert t.loc["c", "n_markers"] == 0
-    assert report["markers"]["t3"]["all"]["players"] == 1
-    assert report["markers"]["t4"]["all"]["players"] == 2
-    assert report["rules"]["t3 and t2"]["all"]["players"] == 0
-    assert report["no_marker"]["all"]["players"] == 1
-    assert report["cohort_players"] == 1  # a has >= 3 bets
-    assert report["t3_t4_net_loss"]["levels"]["gbp_1000"]["rolling_30d"]["all"]["players"] == 0
+    assert not t["t2"].any()  # nobody plays more than 6 h in a day
+    assert not markers.rule(t).any()  # a: long session but not £500; b: £500 but no long session or day
+
+
+def test_rule_pairs_money_with_time():
+    t = pd.DataFrame(
+        {
+            "t1": [True, False, True, False, False],
+            "t2": [False, True, False, True, False],
+            "t3": [True, True, False, False, True],
+            "t4": [True, True, True, False, True],
+            "t5": [False, False, False, False, True],
+        },
+        index=["t3_t1", "t4_t2", "t4_t1", "t2_only", "money_only"],
+    )
+    assert markers.rule(t).tolist() == [True, True, False, False, False]
 
 
 def test_loss_triggers_include_the_threshold():
@@ -111,7 +112,7 @@ def test_loss_triggers_include_the_threshold():
         },
         index=["x", "y", "z"],
     )
-    f = markers.flags(q, CFG["thresholds"])
+    f = markers.flags(q, THRESHOLDS)
     assert f["t3"].tolist() == [True, False, False]
     assert f["t4"].tolist() == [True, True, True]
 
@@ -119,7 +120,7 @@ def test_loss_triggers_include_the_threshold():
 def test_t2_marker():
     df = indexed([("p", f"2019-01-01 {h:02d}:00", 0.1, 0.0) for h in range(8, 16)])  # 7 h
     q = markers.quantities(df, long_session_minutes=60)
-    f = markers.flags(q, CFG["thresholds"])
+    f = markers.flags(q, THRESHOLDS)
     assert q.loc["p", "max_daily_active_hours"] == pytest.approx(7.0)
     assert f.loc["p", "t2"]
 
@@ -134,8 +135,8 @@ def test_t5_uses_a_cutoff_fitted_elsewhere():
         },
         index=["x", "y", "z"],
     )
-    assert markers.flags(q, CFG["thresholds"])["t5"].tolist() == [False, False, True]  # median of q: 2.0
-    assert markers.flags(q, CFG["thresholds"], t5_cutoff=0.5)["t5"].tolist() == [True, True, True]
+    assert markers.flags(q, THRESHOLDS)["t5"].tolist() == [False, False, True]  # median of q: 2.0
+    assert markers.flags(q, THRESHOLDS, t5_cutoff=0.5)["t5"].tolist() == [True, True, True]
 
 
 def test_rule_labels_keep_na_rows_na():
@@ -144,6 +145,6 @@ def test_rule_labels_keep_na_rows_na():
         dtype="boolean",
     )
     labels = markers.rule_labels(t)
-    assert labels.iloc[0]["t3 and t2"] and labels.iloc[0]["any rule"] and labels.iloc[0]["any trigger"]
-    assert not labels.iloc[0]["all of t1, t2, t3, t5"]
+    assert list(labels.columns) == markers.MARKERS + ["rule"]
+    assert labels.iloc[0]["rule"] and not labels.iloc[0]["t5"]
     assert labels.iloc[1].isna().all()

@@ -1,87 +1,18 @@
-# Feature engineering (Objective 1): every choice src/features/ makes.
-# Build: python -m src.features.build
-# Reference numbers [#n] follow references/references.md.
+# Feature settings. Reference numbers [#n] follow references/references.md.
 
 # A new session starts after more than this many minutes without a bet.
 # 60 follows Sándor & Bakó (2024) [#14], the only approved source that defines
-# a session. Auer & Griffiths (2024) [#3] do not define one.
-# Used by the project features and the #3 replication (#14 has its own below).
+# a session. Used by the T1 and T2 triggers (src/labelling/markers.py), the
+# observation features (src/features/observation.py) and DBSCAN's features
+# (src/labelling/cluster.py).
 session_gap_minutes: 60
 
-# --- The project's own features (src/features/player_features.py) -----------
-project:
-  # Days are 24-hour periods from each player's first bet (day 1 = first 24 h).
-  # Alternative: "calendar" (day 1 = UTC date of the first bet).
-  day_definition: player_relative
-  # Named windows of player-relative days, inclusive. Features for a window use
-  # only bets inside it. Defaults mirror #14 (predict from days 1-3, outcome
-  # behaviour on days 4-10) so results stay comparable with that baseline.
-  windows:
-    observation: [1, 3]
-    outcome: [4, 10]
-
-# --- The SVM's inputs (src/features/observation.py) -------------------------
-# Features from each player's observation window: active days 1-3 inside the
-# 21-day sample (config/model_params.yaml, evaluation.split).
+# The SVM's inputs (src/features/observation.py): behaviour from each player's
+# observation window, active days 1-3 inside the 21-day sample
+# (config/model_params.yaml, evaluation.split).
 observation:
   # Chasing, after Auer & Griffiths (2023): metric 1 needs sessions with at
   # least this many bets (as the paper); metric 2, moved down to bets, needs at
   # least this many pairs of consecutive bets for a player.
   min_session_bets: 3
   min_pairs: 10
-
-# --- Replication of Auer & Griffiths (2024) [#3] -----------------------------
-auer_griffiths_2024:
-  # Paper: cluster on Jan-Mar 2023, apply to Apr-Jun 2023 for stability.
-  # Same calendar quarters in 2019, when all three casinos were live.
-  # [start, end) in UTC.
-  cluster_window: ["2019-01-01", "2019-04-01"]
-  stability_window: ["2019-04-01", "2019-07-01"]
-  # Paper: "registered before January 2023". Proxy: first bet in the cleaned
-  # data before the cluster window. false = everyone with >= 1 bet in the window.
-  require_first_bet_before_window: true
-
-# --- Replication of Sándor & Bakó (2024) [#14] -------------------------------
-# Defaults follow the authors' R code, which reproduces their Tables 1 and 3
-# (python -m src.features.validate_sandor_bako). Paper-text alternatives are
-# noted per key; see src/features/sandor_bako.py.
-sandor_bako_2024:
-  sample_days: 21
-  # Sample start dates (21 calendar days each, UTC). The authors picked five
-  # windows of low BTC price volatility by eye; not replicable here. These five
-  # are spread evenly over the data, starting after Dice2Win launched
-  # (2018-09-07). Use `samples: all` for every consecutive 21-day window.
-  samples:
-    A: "2018-09-10"
-    B: "2019-01-14"
-    C: "2019-05-20"
-    D: "2019-09-23"
-    E: "2020-02-17"
-  # Keep players with at least this many bets in the sample (code: > 2).
-  min_bets: 3
-  # Code side effect: each player's last bet in the sample is dropped.
-  drop_last_bet: true
-  # Forward gap to the next bet above which a session ends (code: > 3600 s).
-  session_gap_seconds: 3600
-  # active_rank: day k = k-th distinct UTC date with a bet (code).
-  # calendar: calendar days after the first bet (paper text).
-  day_index: active_rank
-  # Cohort: first bet date < last date in sample - this many days, i.e. first
-  # bet on days 1-10 of a 21-day sample (code). Paper footnote says "first 12
-  # days", which is 8 here.
-  entry_cutoff_days_before_end: 10
-  # Prediction features from days 1..observation_days; clustering features and
-  # the retention label from days observation_days+1..outcome_last_day.
-  observation_days: 3
-  outcome_last_day: 10
-  # Fill values for observation days without bets (code). The code's -5 for
-  # log10 BTC bets sits two orders of magnitude below SatoshiDice's 0.001 BTC
-  # minimum; -4 does the same for the 0.01 ETH minimum bet here.
-  prediction_fill:
-    ngames: 0
-    session: 0
-    pwin_median: 50
-    pwin_width: 0
-    bet_max_log10: -4
-    bet_mean_log10: -4
-    payout_total: 0
