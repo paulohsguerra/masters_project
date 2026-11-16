@@ -44,7 +44,7 @@ Writes:
     data/processed/splits.parquet       one row per player: cohort flags, ``stayed``,
                                         outcome triggers t1..t5, strat_key, set, fold
                                         (the label is ``markers.RULE`` on t1..t4)
-    reports/04_splits_summary.json      sizes, positives and balance
+    reports/03_splits_summary.json      sizes, positives and balance
 
 Usage:
     python -m src.evaluation.split
@@ -65,7 +65,7 @@ MODEL_PARAMS = PROJECT_ROOT / "config" / "model_params.yaml"
 BETS_GBP = PROJECT_ROOT / "data" / "interim" / "clean_bets_gbp.parquet"
 ALIGNED = PROJECT_ROOT / "data" / "interim" / "bets_aligned.parquet"
 SPLITS = PROCESSED_DIR / "splits.parquet"
-SUMMARY = PROJECT_ROOT / "reports" / "04_splits_summary.json"
+SUMMARY = PROJECT_ROOT / "reports" / "03_splits_summary.json"
 
 FIXED = ["t1", "t2", "t3", "t4"]  # fixed thresholds: safe to compute before the split
 CALENDAR = ["bet_time", "payout_time", "first_bet_time"]

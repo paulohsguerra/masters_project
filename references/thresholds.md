@@ -1,8 +1,8 @@
 # Labelling thresholds
 
-The static thresholds for the rule-based labelling step (Objective 1): what each one is, where it comes from, how it is measured on bet-only data, and how many players it flags here. The five triggers follow the "Rule-based labelling" cell in `notebooks/00_project_diary.ipynb`. Values live in `config/regulatory_thresholds.yaml`. Reference numbers [#n] follow `references.md`.
+The static thresholds for the rule-based labelling step (Objective 1): what each one is, where it comes from, how it is measured on bet-only data, and how many players it flags here. The five triggers follow the "Rule-based labelling" cell in `notebooks/project_diary.ipynb`. Values live in `config/regulatory_thresholds.yaml`. Reference numbers [#n] follow `references.md`.
 
-Written 2026-10-09; updated 2026-10-10 to the diary's five triggers. Figures marked *(own check)* are over each player's whole history. They come from the whole-history check `python -m src.labelling.markers` at commit `a829893` (removed when the pipeline was streamlined, since the label is now computed on the outcome window only, §4.1); `notebooks/01_risk_labels.ipynb` recomputes the five triggers on the same data and checks them against `src/labelling/markers.py`. The run uses:
+Written 2026-10-09; updated 2026-10-10 to the diary's five triggers. Figures marked *(own check)* are over each player's whole history. They come from the whole-history check `python -m src.labelling.markers` at commit `a829893` (removed when the pipeline was streamlined, since the label is now computed on the outcome window only, §4.1); `notebooks/02_risk_labels.ipynb` recomputes the five triggers on the same data and checks them against `src/labelling/markers.py`. The run uses:
 - `data/interim/clean_bets.parquet` (10,357 players, 1,743,478 bets);
 - sessions split after 60 min without a bet (`config/features.yaml`, following #14);
 - money converted to GBP at each bet's daily rate (section 3).
@@ -178,7 +178,7 @@ Alternatives *(own check)*. Rules that count triggers use T3 and leave out T4, b
 
 ### 4.1 The rule chosen for the SVM (2026-10-19)
 
-The split (`notebooks/02_train_test_split.ipynb`) labels each player on their outcome
+The split (`notebooks/03_train_test_split.ipynb`) labels each player on their outcome
 window only (at most 7 active days), so the rates there are lower than the whole-history
 rates in the table above. On the training cohort:
 

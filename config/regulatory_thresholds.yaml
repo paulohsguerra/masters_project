@@ -19,7 +19,7 @@
 
 thresholds:
   # Triggers T1-T5 follow the "Rule-based labelling" cell in
-  # notebooks/00_project_diary.ipynb.
+  # notebooks/project_diary.ipynb.
 
   # T1 Long session: a session longer than this. Length runs from first to last
   # bet; sessions split after session_gap_minutes (config/features.yaml).
@@ -51,7 +51,7 @@ thresholds:
   # 5% of spenders.
   top_wagered_percentile: 95
 
-# Second denominator in notebooks/01_risk_labels.ipynb: the minimum-activity
+# Second denominator in notebooks/02_risk_labels.ipynb: the minimum-activity
 # cohort from the EDA (notebooks/01_eda.ipynb).
 cohort_min_bets: 30
 

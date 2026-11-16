@@ -29,7 +29,7 @@ training players; the test players are scored once, at the end, and only with
 Writes:
     models/svm_linear.joblib            scaler, SVM, calibration, features, C
     data/processed/svm_oof.parquet      out-of-fold decisions of every training player
-    reports/07_svm_summary.json         labels, the CV grid, the choice, weights,
+    reports/05_svm_summary.json         labels, the CV grid, the choice, weights,
                                         calibration, baselines (and the test, with --final)
 
 Usage:
@@ -56,7 +56,7 @@ from src.labelling import markers
 
 MODEL = PROJECT_ROOT / "models" / "svm_linear.joblib"
 OOF = PROCESSED_DIR / "svm_oof.parquet"
-SUMMARY = PROJECT_ROOT / "reports" / "07_svm_summary.json"
+SUMMARY = PROJECT_ROOT / "reports" / "05_svm_summary.json"
 VIEWS = ["reached_day3", "stayers"]
 
 

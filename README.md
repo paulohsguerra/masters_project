@@ -55,10 +55,10 @@ demographic data; deep neural networks.
    Commission and its advisers (and other regulators where UK guidance is silent) and
    combine them into a labelling rule: `(t4 and t2) or (t3 and t1)`.
    → `config/regulatory_thresholds.yaml`, `src/labelling/markers.py`,
-   `notebooks/01_risk_labels.ipynb`
+   `notebooks/02_risk_labels.ipynb`
 2. **DBSCAN.** Test whether a distinct group of risky players exists, and whether its
    structure lines up with the rule label. → `src/labelling/cluster.py`,
-   `notebooks/03_cluster.ipynb`
+   `notebooks/04_cluster.ipynb`
 3. **Features.** Behaviour from each player's first three active days only, leaving out
    the quantities the thresholds measure. → `src/features/observation.py`
 4. **Classifier.** A linear SVM that gives a probability of reaching a threshold.
@@ -72,7 +72,7 @@ demographic data; deep neural networks.
 ```bash
 python -m src.data.download              # OSF files, md5-checked -> data/raw/
 python -m src.data.clean                 # data/raw/*.csv -> data/interim/clean_bets.parquet
-python -m src.data.eth_gbp               # daily ETH->GBP rates -> data/external/eth_gbp_daily.csv
+# python -m src.data.eth_gbp             # only to refresh the committed ETH->GBP rates
 # notebooks/00_preprocessing.ipynb       # -> data/interim/clean_bets_gbp.parquet
 python -m src.evaluation.split           # player clock, rule label, train/test and CV folds
 python -m src.features.observation       # behaviour features from active days 1-3
@@ -81,6 +81,19 @@ python -m src.models.svm                 # CV, choice of C, final fit, calibrati
 python -m src.models.svm --final         # score the test players: run once
 python -m pytest                         # unit tests
 ```
+
+The notebooks run the same stages and explain them; execute them in order:
+
+| Notebook | Stage |
+|---|---|
+| `00_preprocessing` | cleaning and ETH→GBP conversion (writes `clean_bets_gbp.parquet`) |
+| `01_eda` | exploratory data analysis (needs `python -m src.data.clean`) |
+| `02_risk_labels` | the triggers T1–T5 and their variants |
+| `03_train_test_split` | the player clock, labels, split and folds |
+| `04_cluster` | DBSCAN on the outcome window |
+| `05_svm` | the SVM, its weights, probabilities and baselines (run `python -m src.features.observation` first) |
+
+`project_diary.ipynb` holds the original notes on the rule-based labelling.
 
 ## Evaluation approach
 

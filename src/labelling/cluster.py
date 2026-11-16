@@ -37,7 +37,7 @@ Writes:
     data/processed/clusters.parquet     one row per training stayer: the 8
                                         features, their z-scores, ``cluster``,
                                         ``kind`` and ``k_distance``
-    reports/05_cluster_summary.json     the scaler, the fit, the rule overlay,
+    reports/04_cluster_summary.json     the scaler, the fit, the rule overlay,
                                         the sensitivity grid and the fold stability
 
 Usage:
@@ -58,7 +58,7 @@ from src.evaluation import split
 from src.features.common import PROCESSED_DIR, PROJECT_ROOT, load_config
 
 CLUSTERS = PROCESSED_DIR / "clusters.parquet"
-SUMMARY = PROJECT_ROOT / "reports" / "05_cluster_summary.json"
+SUMMARY = PROJECT_ROOT / "reports" / "04_cluster_summary.json"
 
 FEATURES = [
     "ngames",

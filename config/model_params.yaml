@@ -64,7 +64,7 @@ evaluation:        # M4 (python -m src.evaluation.split)
     # Activity tier = active days in the sample, binned at these edges. [3]
     # gives 1-3 (did not stay) and 4+ (stayed). Finer tiers ([3, 6], [3, 5, 8])
     # balanced the labels no better over 30 seeds
-    # (notebooks/02_train_test_split.ipynb, section 5).
+    # (notebooks/03_train_test_split.ipynb, section 5).
     activity_tier_edges: [3]
     # Key combinations with fewer players than this are pooled into "rare".
     # At least n_splits / (1 - test_size), so every stratum can reach every fold.
