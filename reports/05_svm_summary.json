@@ -15,108 +15,108 @@
     "chase_after_loss_undefined"
   ],
   "training": {
-    "players": 1877,
-    "positives": 349,
+    "players": 1881,
+    "positives": 249,
     "players_per_view": {
-      "reached_day3": 1877,
-      "stayers": 1281
+      "reached_day3": 1881,
+      "stayers": 1285
     },
     "base_rate": {
-      "reached_day3": 0.1859,
-      "stayers": 0.2724
+      "reached_day3": 0.1324,
+      "stayers": 0.1938
     }
   },
   "cv": [
     {
       "C": 1e-06,
-      "prauc_reached_day3_mean": 0.4196,
-      "prauc_reached_day3_std": 0.0261,
-      "prauc_stayers_mean": 0.529,
-      "prauc_stayers_std": 0.0201
+      "prauc_reached_day3_mean": 0.3612,
+      "prauc_reached_day3_std": 0.0621,
+      "prauc_stayers_mean": 0.4452,
+      "prauc_stayers_std": 0.0653
     },
     {
       "C": 1e-05,
-      "prauc_reached_day3_mean": 0.4199,
-      "prauc_reached_day3_std": 0.0261,
-      "prauc_stayers_mean": 0.5291,
-      "prauc_stayers_std": 0.0204
+      "prauc_reached_day3_mean": 0.362,
+      "prauc_reached_day3_std": 0.0617,
+      "prauc_stayers_mean": 0.446,
+      "prauc_stayers_std": 0.0648
     },
     {
       "C": 0.0001,
-      "prauc_reached_day3_mean": 0.4214,
-      "prauc_reached_day3_std": 0.024,
-      "prauc_stayers_mean": 0.5292,
-      "prauc_stayers_std": 0.0191
+      "prauc_reached_day3_mean": 0.3632,
+      "prauc_reached_day3_std": 0.0585,
+      "prauc_stayers_mean": 0.4453,
+      "prauc_stayers_std": 0.0624
     },
     {
       "C": 0.001,
-      "prauc_reached_day3_mean": 0.431,
-      "prauc_reached_day3_std": 0.0179,
-      "prauc_stayers_mean": 0.5376,
-      "prauc_stayers_std": 0.0159
+      "prauc_reached_day3_mean": 0.3839,
+      "prauc_reached_day3_std": 0.0492,
+      "prauc_stayers_mean": 0.4622,
+      "prauc_stayers_std": 0.0506
     },
     {
       "C": 0.01,
-      "prauc_reached_day3_mean": 0.4368,
-      "prauc_reached_day3_std": 0.0203,
-      "prauc_stayers_mean": 0.5473,
-      "prauc_stayers_std": 0.0193
+      "prauc_reached_day3_mean": 0.3979,
+      "prauc_reached_day3_std": 0.0315,
+      "prauc_stayers_mean": 0.4783,
+      "prauc_stayers_std": 0.0351
     },
     {
       "C": 0.1,
-      "prauc_reached_day3_mean": 0.4406,
-      "prauc_reached_day3_std": 0.0191,
-      "prauc_stayers_mean": 0.5545,
-      "prauc_stayers_std": 0.0201
+      "prauc_reached_day3_mean": 0.4,
+      "prauc_reached_day3_std": 0.0265,
+      "prauc_stayers_mean": 0.48,
+      "prauc_stayers_std": 0.0326
     },
     {
       "C": 1.0,
-      "prauc_reached_day3_mean": 0.44,
-      "prauc_reached_day3_std": 0.0194,
-      "prauc_stayers_mean": 0.5544,
-      "prauc_stayers_std": 0.0204
+      "prauc_reached_day3_mean": 0.4011,
+      "prauc_reached_day3_std": 0.027,
+      "prauc_stayers_mean": 0.4815,
+      "prauc_stayers_std": 0.0349
     },
     {
       "C": 10.0,
-      "prauc_reached_day3_mean": 0.4401,
-      "prauc_reached_day3_std": 0.0193,
-      "prauc_stayers_mean": 0.5545,
-      "prauc_stayers_std": 0.0206
+      "prauc_reached_day3_mean": 0.4011,
+      "prauc_reached_day3_std": 0.027,
+      "prauc_stayers_mean": 0.4816,
+      "prauc_stayers_std": 0.0349
     }
   ],
   "chosen": {
-    "C": 0.1,
-    "prauc_reached_day3": 0.4406,
-    "prauc_stayers": 0.5545,
-    "prauc_reached_day3_sd": 0.0191,
-    "prauc_stayers_sd": 0.0201
+    "C": 10.0,
+    "prauc_reached_day3": 0.4011,
+    "prauc_stayers": 0.4816,
+    "prauc_reached_day3_sd": 0.027,
+    "prauc_stayers_sd": 0.0349
   },
   "baselines": {
     "single feature (bets_per_day_log10)": {
-      "reached_day3": 0.3845,
-      "stayers": 0.5085
+      "reached_day3": 0.3514,
+      "stayers": 0.4526
     },
     "random (base rate)": {
-      "reached_day3": 0.1859,
-      "stayers": 0.2724
+      "reached_day3": 0.1324,
+      "stayers": 0.1938
     }
   },
   "final_model": {
     "weights": {
-      "bets_per_day_log10": 0.3677,
-      "sessions_per_day": 0.0777,
-      "days_between_log10": -0.1181,
-      "frequency_increase": 0.031,
-      "bets_trend": 0.1178,
-      "n_games": -0.0271,
-      "stake_volatility": 0.0719,
-      "pace_log10": 0.1034,
-      "chase_within": -0.0338,
-      "chase_within_undefined": -0.0308,
-      "chase_after_loss": -0.0606,
-      "chase_after_loss_undefined": 0.0027
+      "bets_per_day_log10": 0.4723,
+      "sessions_per_day": 0.0638,
+      "days_between_log10": -0.1141,
+      "frequency_increase": -0.0263,
+      "bets_trend": 0.1447,
+      "n_games": -0.0523,
+      "stake_volatility": 0.0588,
+      "pace_log10": 0.0886,
+      "chase_within": -0.0056,
+      "chase_within_undefined": -0.0976,
+      "chase_after_loss": -0.0828,
+      "chase_after_loss_undefined": 0.1546
     },
-    "intercept": -0.1642,
+    "intercept": -0.239,
     "sign_agreement_across_folds": {
       "bets_per_day_log10": 1.0,
       "sessions_per_day": 1.0,
@@ -126,14 +126,14 @@
       "n_games": 1.0,
       "stake_volatility": 1.0,
       "pace_log10": 1.0,
-      "chase_within": 1.0,
-      "chase_within_undefined": 0.6,
+      "chase_within": 0.6,
+      "chase_within_undefined": 1.0,
       "chase_after_loss": 1.0,
-      "chase_after_loss_undefined": 0.2
+      "chase_after_loss_undefined": 1.0
     },
     "platt": {
-      "slope": 2.212,
-      "intercept": -1.467
+      "slope": 2.2802,
+      "intercept": -1.8636
     }
   }
 }

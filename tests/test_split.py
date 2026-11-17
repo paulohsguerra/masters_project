@@ -120,6 +120,17 @@ def test_activity_tier_and_stratify_key_pool_rare_combinations():
     assert key.value_counts().to_dict() == {"0000|4+": 20, "1011|4+": 8, "rare": 7}
 
 
+def test_stratify_key_folds_a_too_small_rare_pool_into_the_nearest_stratum():
+    # One 0111 player: too few to pool. 1111 and 0011 are both one trigger away;
+    # 0011 is the larger, so it wins the tie. 1000 is three triggers away.
+    patterns = ["0000"] * 20 + ["0011"] * 9 + ["1111"] * 8 + ["1000"] * 30 + ["0111"]
+    t = pd.DataFrame([[c == "1" for c in p] for p in patterns], columns=split.FIXED)
+    key = split.stratify_key(t, pd.Series("4+", index=t.index), min_group=7)
+    assert "rare" not in set(key)
+    assert key.iloc[-1] == "0011|4+"
+    assert key.value_counts()["0011|4+"] == 10
+
+
 def test_assign_splits_is_stratified_deterministic_and_disjoint():
     key = pd.Series(["pos"] * 20 + ["neg"] * 80, index=[f"p{i:03d}" for i in range(100)])
     a = split.assign_splits(key, test_size=0.2, n_splits=5, seed=1)

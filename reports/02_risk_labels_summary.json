@@ -1,7 +1,7 @@
 {
   "players": 10357,
-  "cohort_min_bets": 30,
-  "cohort_players": 3658,
+  "cohort_min_bets": 3,
+  "cohort_players": 6811,
   "t1_by_session_gap": [
     {
       "session gap (min)": 15,
@@ -10,7 +10,7 @@
       "sessions over 60 min": 0.0921,
       "players flagged": 2376,
       "% of all players": 0.2294,
-      "% of \u226530-bet players": 0.6353,
+      "% of cohort players": 0.3198,
       "players with \u2265 2 long sessions": 1343
     },
     {
@@ -20,7 +20,7 @@
       "sessions over 60 min": 0.1801,
       "players flagged": 3065,
       "% of all players": 0.2959,
-      "% of \u226530-bet players": 0.7838,
+      "% of cohort players": 0.4123,
       "players with \u2265 2 long sessions": 1781
     },
     {
@@ -30,13 +30,13 @@
       "sessions over 60 min": 0.2831,
       "players flagged": 3668,
       "% of all players": 0.3542,
-      "% of \u226530-bet players": 0.8712,
+      "% of cohort players": 0.4921,
       "players with \u2265 2 long sessions": 2155
     }
   ],
   "t2": {
-    "session_gap": 60,
-    "players": 1151,
+    "session_gap": 15,
+    "players": 610,
     "by_session_gap": {
       "15": 610,
       "30": 865,
@@ -61,32 +61,59 @@
     "t1_gap15": {
       "players": 2376,
       "share": 0.2294,
-      "share_cohort": 0.6353
+      "share_cohort": 0.3198
     },
     "t1_gap30": {
       "players": 3065,
       "share": 0.2959,
-      "share_cohort": 0.7838
+      "share_cohort": 0.4123
     },
     "t1_gap60": {
       "players": 3668,
       "share": 0.3542,
-      "share_cohort": 0.8712
+      "share_cohort": 0.4921
     },
     "t2": {
-      "players": 1151,
-      "share": 0.1111,
-      "share_cohort": 0.3147
+      "players": 610,
+      "share": 0.0589,
+      "share_cohort": 0.0825
     },
     "t3": {
       "players": 1822,
       "share": 0.1759,
-      "share_cohort": 0.3745
+      "share_cohort": 0.2351
     },
     "t4": {
       "players": 3007,
       "share": 0.2903,
-      "share_cohort": 0.5853
+      "share_cohort": 0.3841
+    }
+  },
+  "combinations_gap15": {
+    "T1 and T3": {
+      "players": 1043,
+      "share": 0.1007,
+      "share_cohort": 0.1385
+    },
+    "T1 and T4": {
+      "players": 1535,
+      "share": 0.1482,
+      "share_cohort": 0.2044
+    },
+    "T2 and T3": {
+      "players": 353,
+      "share": 0.0341,
+      "share_cohort": 0.0467
+    },
+    "T2 and T4": {
+      "players": 477,
+      "share": 0.0461,
+      "share_cohort": 0.0636
+    },
+    "(T2 and T4) or (T1 and T3)": {
+      "players": 1167,
+      "share": 0.1127,
+      "share_cohort": 0.1553
     }
   }
 }

@@ -23,26 +23,29 @@ replications) is in git history at commit `a829893`.
 - [x] T1–T4 with sources in `config/regulatory_thresholds.yaml` and
       `references/thresholds.md`; trigger variants in `notebooks/02_risk_labels.ipynb`.
 - [x] Rule: `(t4 and t2) or (t3 and t1)` (`markers.RULE`; §4.1). On the training cohort
-      6.4%, inside the 4–9% band; 349 training / 88 test positives.
+      4.6%, inside the 4–9% band; 249 training / 63 test positives.
+- [x] Session gap 15 min instead of #14's 60 (`config/features.yaml`; chosen in
+      `notebooks/02_risk_labels.ipynb` §6, 2026-11-17). Rule kept as the conservative
+      choice: 11.3% on whole histories, against 4.6% for T4 and T2 alone.
 
 ## Evaluation design (M4)  `[x]`
 - [x] `src/evaluation/split.py`, `notebooks/03_train_test_split.ipynb`: each player's own
       clock (#14's design), observation = active days 1–3, outcome = 4–10, inside 21 days.
-      Cohort 6,811; train 5,445 / test 1,366; 5 folds, stratified on the T1–T4 pattern ×
+      Cohort 6,811; train 5,449 / test 1,362; 5 folds, stratified on the T1–T4 pattern ×
       stayed. Everything fitted (scalers, DBSCAN, SVM) uses training players.
 
 ## Objective 2 — DBSCAN (C1)  `[x]`
 - [x] `src/labelling/cluster.py`, `notebooks/04_cluster.ipynb`: #14's 8 features over the
-      outcome window of the 1,281 training stayers. **One dense cluster** (1,198 core,
-      48 border) and 35 noise players (big stakes) at every one of 12 settings. Noise is
-      71% flagged but holds 7% of the 349 flagged: no distinct risky group.
+      outcome window of the 1,285 training stayers. **One dense cluster** (1,234 core,
+      24 border) and 27 noise players (big stakes) at every one of 12 settings. Noise is
+      44% flagged but holds 5% of the 249 flagged: no distinct risky group.
 
 ## Objectives 3 and 4 — features and the SVM (M1, M3)  `[x]`
 - [x] `src/features/observation.py`: 12 behaviour features from active days 1–3; none of
       the quantities the rule thresholds, and no day count (the leak).
 - [x] `src/models/svm.py`, `notebooks/05_svm.ipynb`: linear SVM on players who reached
-      day 3 (1,877; all 349 positives), C by CV, Platt probabilities. CV PRAUC
-      **0.441 ± 0.019** (stayers 0.554); bets per day alone 0.385; random 0.186.
+      day 3 (1,881; all 249 positives), C by CV (10), Platt probabilities. CV PRAUC
+      **0.401 ± 0.027** (stayers 0.482); bets per day alone 0.351; random 0.132.
 
 ## Objective 5 — evaluation  `[~]`
 - [x] Whole pipeline re-run from the OSF download after the streamlining (2026-11-16;
@@ -50,9 +53,12 @@ replications) is in git history at commit `a829893`.
       to and including DBSCAN reproduces the October run exactly. The SVM moves in the
       third decimal (0.4401 → 0.4406): the two chasing metrics rank tied values and
       shifted slightly with the Python/library versions; the code is unchanged.
+- [x] Re-run with the 15-min session gap (2026-11-17): `src.evaluation.split` onwards and
+      notebooks 02–05. `split.stratify_key` now folds a too-small `rare` pool into the
+      nearest stratum (one `0111` player at this gap).
 - [ ] **Test evaluation, once:** `python -m src.models.svm --final`. PRAUC on players
       who reached day 3 and on stayers, with bootstrap CIs, against the base rate and
-      bets per day alone. Only 88 test positives.
+      bets per day alone. Only 63 test positives.
 - [ ] Compare against the comparable studies (README): #14 0.58–0.74, Jiao et al.
       0.53–0.74, Andersson et al. ROC AUC 0.61 (operator labels; weaker comparator).
 

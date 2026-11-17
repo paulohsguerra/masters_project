@@ -45,9 +45,10 @@ thresholds:
   # loss here. Every T3 player is also a T4 player.
   heavy_loss_gbp_30d: 150
 
-# Second denominator in notebooks/02_risk_labels.ipynb: the minimum-activity
-# cohort from the EDA (notebooks/01_eda.ipynb).
-cohort_min_bets: 30
+# Second denominator in notebooks/02_risk_labels.ipynb: the project's cohort,
+# defined once in config/model_params.yaml (evaluation.split: min_bets = 3 bets
+# in the 21-day sample, plus a complete sample and no left-censoring) and
+# applied by src.evaluation.split.player_table. Not repeated here.
 
 # Share of all players a labelling rule should flag: 4.5% PGSI 8+ among
 # past-year gamblers [#6]; 8.5% among online slots/casino/bingo players

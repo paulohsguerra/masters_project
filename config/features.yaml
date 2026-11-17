@@ -1,11 +1,13 @@
 # Feature settings. Reference numbers [#n] follow references/references.md.
 
 # A new session starts after more than this many minutes without a bet.
-# 60 follows Sándor & Bakó (2024) [#14], the only approved source that defines
-# a session. Used by the T1 and T2 triggers (src/labelling/markers.py), the
+# 15, chosen in notebooks/02_risk_labels.ipynb (section 6) over the 60 of
+# Sándor & Bakó (2024) [#14]: it best matches sustained play, and its share of
+# sessions over 60 minutes (9.2%) is closest to the GC's 6.9-7.8% for UK online
+# slots. Used by the T1 and T2 triggers (src/labelling/markers.py), the
 # observation features (src/features/observation.py) and DBSCAN's features
 # (src/labelling/cluster.py).
-session_gap_minutes: 60
+session_gap_minutes: 15
 
 # The SVM's inputs (src/features/observation.py): behaviour from each player's
 # observation window, active days 1-3 inside the 21-day sample

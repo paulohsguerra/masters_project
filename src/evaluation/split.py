@@ -162,12 +162,28 @@ def stratify_key(triggers: pd.DataFrame, tier: pd.Series, min_group: int) -> pd.
     """Stratification key: the t1..t4 pattern and the activity tier, e.g. ``"1011|4-6"``.
 
     Combinations with fewer than ``min_group`` players are pooled into ``"rare"``.
+    If that pool is itself smaller than ``min_group``, too small to stratify, each
+    of its players joins the nearest kept combination instead: the same tier, the
+    fewest triggers that differ, and the larger combination on a tie.
     """
     pattern = triggers[FIXED].astype(bool).astype(int).astype(str).agg("".join, axis=1)
     key = pattern + "|" + tier.reindex(pattern.index)
-    key = key.where(key.map(key.value_counts()) >= min_group, "rare")
-    if (key == "rare").sum() and (key == "rare").sum() < min_group:
-        raise ValueError(f"the pooled 'rare' stratum has {(key == 'rare').sum()} players, fewer than {min_group}")
+    counts = key.value_counts()
+    small = key.map(counts) < min_group
+    if small.sum() >= min_group:
+        return key.where(~small, "rare").rename("strat_key")
+
+    kept = counts[counts >= min_group]
+
+    def nearest(k: str) -> str:
+        pat, t = k.split("|")
+        same_tier = [c for c in kept.index if c.endswith("|" + t)]
+        if not same_tier:
+            raise ValueError(f"no stratum of at least {min_group} players in tier {t} to pool {k} into")
+        dist = lambda c: sum(a != b for a, b in zip(pat, c.split("|")[0]))  # noqa: E731
+        return min(same_tier, key=lambda c: (dist(c), -kept[c], c))
+
+    key = key.where(~small, key[small].map(nearest))
     return key.rename("strat_key")
 
 

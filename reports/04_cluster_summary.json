@@ -1,7 +1,7 @@
 {
   "players": {
-    "train_cohort": 5445,
-    "train_stayed": 1281,
+    "train_cohort": 5449,
+    "train_stayed": 1285,
     "train_not_stayed_not_clustered": 4164
   },
   "features": [
@@ -14,406 +14,406 @@
     "bet_mean_log10",
     "payout_total"
   ],
-  "session_gap_minutes": 60,
+  "session_gap_minutes": 15,
   "scaler": {
     "mean": {
-      "ngames": 1.664483,
-      "ndays": 3.632319,
-      "session_per_day": 1.914152,
-      "pwin_median": 53.191834,
-      "pwin_width": 35.419137,
-      "bet_max_log10": -0.111847,
-      "bet_mean_log10": -0.902241,
-      "payout_total": -4.249298
+      "ngames": 1.669125,
+      "ndays": 3.589883,
+      "session_per_day": 3.372503,
+      "pwin_median": 53.883495,
+      "pwin_width": 34.590788,
+      "bet_max_log10": -0.120302,
+      "bet_mean_log10": -0.919075,
+      "payout_total": -4.992423
     },
     "sd": {
-      "ngames": 0.835421,
-      "ndays": 2.326211,
-      "session_per_day": 1.030872,
-      "pwin_median": 18.688747,
-      "pwin_width": 31.696786,
-      "bet_max_log10": 0.948889,
-      "bet_mean_log10": 0.741356,
-      "payout_total": 46.040867
+      "ngames": 0.836937,
+      "ndays": 2.295804,
+      "session_per_day": 2.867284,
+      "pwin_median": 18.526202,
+      "pwin_width": 31.269629,
+      "bet_max_log10": 0.943265,
+      "bet_mean_log10": 0.730371,
+      "payout_total": 49.890821
     }
   },
   "fit": {
     "min_samples": 16,
-    "eps": 2.0769,
+    "eps": 2.3944,
     "eps_rule": "knee",
     "metric": "euclidean",
     "n_clusters": 1,
     "cluster_sizes": {
-      "0": 1246
+      "0": 1258
     },
-    "largest_cluster_share": 0.9727,
+    "largest_cluster_share": 0.979,
     "kinds": {
-      "core": 1198,
-      "border": 48,
-      "noise": 35
+      "core": 1234,
+      "border": 24,
+      "noise": 27
     },
-    "noise_share": 0.0273
+    "noise_share": 0.021
   },
   "rule_overlay": {
     "t1": {
       "core": {
-        "players": 1198,
-        "flagged": 688,
-        "rate": 0.5743,
-        "share_of_flagged": 0.9101
+        "players": 1234,
+        "flagged": 473,
+        "rate": 0.3833,
+        "share_of_flagged": 0.9385
       },
       "border": {
-        "players": 48,
-        "flagged": 35,
-        "rate": 0.7292,
-        "share_of_flagged": 0.0463
+        "players": 24,
+        "flagged": 16,
+        "rate": 0.6667,
+        "share_of_flagged": 0.0317
       },
       "noise": {
-        "players": 35,
-        "flagged": 33,
-        "rate": 0.9429,
-        "share_of_flagged": 0.0437
+        "players": 27,
+        "flagged": 15,
+        "rate": 0.5556,
+        "share_of_flagged": 0.0298
       },
-      "flagged_total": 756
+      "flagged_total": 504
     },
     "t2": {
       "core": {
-        "players": 1198,
-        "flagged": 245,
-        "rate": 0.2045,
-        "share_of_flagged": 0.9074
+        "players": 1234,
+        "flagged": 121,
+        "rate": 0.0981,
+        "share_of_flagged": 0.9237
       },
       "border": {
-        "players": 48,
-        "flagged": 21,
-        "rate": 0.4375,
-        "share_of_flagged": 0.0778
+        "players": 24,
+        "flagged": 7,
+        "rate": 0.2917,
+        "share_of_flagged": 0.0534
       },
       "noise": {
-        "players": 35,
-        "flagged": 4,
-        "rate": 0.1143,
-        "share_of_flagged": 0.0148
+        "players": 27,
+        "flagged": 3,
+        "rate": 0.1111,
+        "share_of_flagged": 0.0229
       },
-      "flagged_total": 270
+      "flagged_total": 131
     },
     "t3": {
       "core": {
-        "players": 1198,
-        "flagged": 302,
-        "rate": 0.2521,
-        "share_of_flagged": 0.8483
+        "players": 1234,
+        "flagged": 318,
+        "rate": 0.2577,
+        "share_of_flagged": 0.8883
       },
       "border": {
-        "players": 48,
-        "flagged": 28,
-        "rate": 0.5833,
-        "share_of_flagged": 0.0787
+        "players": 24,
+        "flagged": 19,
+        "rate": 0.7917,
+        "share_of_flagged": 0.0531
       },
       "noise": {
-        "players": 35,
-        "flagged": 26,
-        "rate": 0.7429,
-        "share_of_flagged": 0.073
+        "players": 27,
+        "flagged": 21,
+        "rate": 0.7778,
+        "share_of_flagged": 0.0587
       },
-      "flagged_total": 356
+      "flagged_total": 358
     },
     "t4": {
       "core": {
-        "players": 1198,
-        "flagged": 496,
-        "rate": 0.414,
-        "share_of_flagged": 0.8873
+        "players": 1234,
+        "flagged": 516,
+        "rate": 0.4182,
+        "share_of_flagged": 0.9231
       },
       "border": {
-        "players": 48,
-        "flagged": 35,
-        "rate": 0.7292,
-        "share_of_flagged": 0.0626
+        "players": 24,
+        "flagged": 21,
+        "rate": 0.875,
+        "share_of_flagged": 0.0376
       },
       "noise": {
-        "players": 35,
-        "flagged": 28,
-        "rate": 0.8,
-        "share_of_flagged": 0.0501
+        "players": 27,
+        "flagged": 22,
+        "rate": 0.8148,
+        "share_of_flagged": 0.0394
       },
       "flagged_total": 559
     },
     "rule": {
       "core": {
-        "players": 1198,
-        "flagged": 299,
-        "rate": 0.2496,
-        "share_of_flagged": 0.8567
+        "players": 1234,
+        "flagged": 222,
+        "rate": 0.1799,
+        "share_of_flagged": 0.8916
       },
       "border": {
-        "players": 48,
-        "flagged": 25,
-        "rate": 0.5208,
-        "share_of_flagged": 0.0716
+        "players": 24,
+        "flagged": 15,
+        "rate": 0.625,
+        "share_of_flagged": 0.0602
       },
       "noise": {
-        "players": 35,
-        "flagged": 25,
-        "rate": 0.7143,
-        "share_of_flagged": 0.0716
+        "players": 27,
+        "flagged": 12,
+        "rate": 0.4444,
+        "share_of_flagged": 0.0482
       },
-      "flagged_total": 349
+      "flagged_total": 249
     }
   },
   "sensitivity": [
     {
       "min_samples": 8,
       "eps_factor": 0.75,
-      "eps": 1.4192,
+      "eps": 1.4134,
       "n_clusters": 1,
       "cluster_sizes": {
-        "0": 1171
+        "0": 1168
       },
-      "largest_cluster_share": 0.9141,
+      "largest_cluster_share": 0.9089,
       "kinds": {
-        "core": 1013,
-        "border": 158,
-        "noise": 110
+        "core": 1023,
+        "border": 145,
+        "noise": 117
       },
-      "noise_share": 0.0859,
-      "flagged_share_of_noise": 0.6091,
-      "noise_share_of_flagged": 0.192
+      "noise_share": 0.0911,
+      "flagged_share_of_noise": 0.5043,
+      "noise_share_of_flagged": 0.2369
     },
     {
       "min_samples": 8,
       "eps_factor": 1.0,
-      "eps": 1.8923,
+      "eps": 1.8845,
       "n_clusters": 1,
       "cluster_sizes": {
-        "0": 1240
+        "0": 1245
       },
-      "largest_cluster_share": 0.968,
+      "largest_cluster_share": 0.9689,
       "kinds": {
-        "core": 1206,
-        "border": 34,
-        "noise": 41
+        "core": 1208,
+        "border": 37,
+        "noise": 40
       },
-      "noise_share": 0.032,
-      "flagged_share_of_noise": 0.6585,
-      "noise_share_of_flagged": 0.0774
+      "noise_share": 0.0311,
+      "flagged_share_of_noise": 0.475,
+      "noise_share_of_flagged": 0.0763
     },
     {
       "min_samples": 8,
       "eps_factor": 1.25,
-      "eps": 2.3653,
+      "eps": 2.3557,
       "n_clusters": 1,
       "cluster_sizes": {
-        "0": 1256
+        "0": 1258
       },
-      "largest_cluster_share": 0.9805,
+      "largest_cluster_share": 0.979,
       "kinds": {
-        "core": 1243,
-        "border": 13,
-        "noise": 25
-      },
-      "noise_share": 0.0195,
-      "flagged_share_of_noise": 0.68,
-      "noise_share_of_flagged": 0.0487
-    },
-    {
-      "min_samples": 16,
-      "eps_factor": 0.75,
-      "eps": 1.5577,
-      "n_clusters": 1,
-      "cluster_sizes": {
-        "0": 1177
-      },
-      "largest_cluster_share": 0.9188,
-      "kinds": {
-        "core": 953,
-        "border": 224,
-        "noise": 104
-      },
-      "noise_share": 0.0812,
-      "flagged_share_of_noise": 0.5865,
-      "noise_share_of_flagged": 0.1748
-    },
-    {
-      "min_samples": 16,
-      "eps_factor": 1.0,
-      "eps": 2.0769,
-      "n_clusters": 1,
-      "cluster_sizes": {
-        "0": 1246
-      },
-      "largest_cluster_share": 0.9727,
-      "kinds": {
-        "core": 1198,
-        "border": 48,
-        "noise": 35
-      },
-      "noise_share": 0.0273,
-      "flagged_share_of_noise": 0.7143,
-      "noise_share_of_flagged": 0.0716
-    },
-    {
-      "min_samples": 16,
-      "eps_factor": 1.25,
-      "eps": 2.5961,
-      "n_clusters": 1,
-      "cluster_sizes": {
-        "0": 1256
-      },
-      "largest_cluster_share": 0.9805,
-      "kinds": {
-        "core": 1235,
-        "border": 21,
-        "noise": 25
-      },
-      "noise_share": 0.0195,
-      "flagged_share_of_noise": 0.72,
-      "noise_share_of_flagged": 0.0516
-    },
-    {
-      "min_samples": 24,
-      "eps_factor": 0.75,
-      "eps": 1.8541,
-      "n_clusters": 1,
-      "cluster_sizes": {
-        "0": 1219
-      },
-      "largest_cluster_share": 0.9516,
-      "kinds": {
-        "core": 1063,
-        "border": 156,
-        "noise": 62
-      },
-      "noise_share": 0.0484,
-      "flagged_share_of_noise": 0.5806,
-      "noise_share_of_flagged": 0.1032
-    },
-    {
-      "min_samples": 24,
-      "eps_factor": 1.0,
-      "eps": 2.4722,
-      "n_clusters": 1,
-      "cluster_sizes": {
-        "0": 1251
-      },
-      "largest_cluster_share": 0.9766,
-      "kinds": {
-        "core": 1218,
-        "border": 33,
-        "noise": 30
-      },
-      "noise_share": 0.0234,
-      "flagged_share_of_noise": 0.7,
-      "noise_share_of_flagged": 0.0602
-    },
-    {
-      "min_samples": 24,
-      "eps_factor": 1.25,
-      "eps": 3.0902,
-      "n_clusters": 1,
-      "cluster_sizes": {
-        "0": 1263
-      },
-      "largest_cluster_share": 0.9859,
-      "kinds": {
-        "core": 1248,
-        "border": 15,
-        "noise": 18
-      },
-      "noise_share": 0.0141,
-      "flagged_share_of_noise": 0.6667,
-      "noise_share_of_flagged": 0.0344
-    },
-    {
-      "min_samples": 32,
-      "eps_factor": 0.75,
-      "eps": 1.9858,
-      "n_clusters": 1,
-      "cluster_sizes": {
-        "0": 1231
-      },
-      "largest_cluster_share": 0.961,
-      "kinds": {
-        "core": 1079,
-        "border": 152,
-        "noise": 50
-      },
-      "noise_share": 0.039,
-      "flagged_share_of_noise": 0.62,
-      "noise_share_of_flagged": 0.0888
-    },
-    {
-      "min_samples": 32,
-      "eps_factor": 1.0,
-      "eps": 2.6478,
-      "n_clusters": 1,
-      "cluster_sizes": {
-        "0": 1254
-      },
-      "largest_cluster_share": 0.9789,
-      "kinds": {
-        "core": 1221,
-        "border": 33,
+        "core": 1250,
+        "border": 8,
         "noise": 27
       },
-      "noise_share": 0.0211,
-      "flagged_share_of_noise": 0.7407,
-      "noise_share_of_flagged": 0.0573
+      "noise_share": 0.021,
+      "flagged_share_of_noise": 0.4444,
+      "noise_share_of_flagged": 0.0482
     },
     {
-      "min_samples": 32,
-      "eps_factor": 1.25,
-      "eps": 3.3097,
+      "min_samples": 16,
+      "eps_factor": 0.75,
+      "eps": 1.7958,
       "n_clusters": 1,
       "cluster_sizes": {
-        "0": 1265
+        "0": 1226
+      },
+      "largest_cluster_share": 0.9541,
+      "kinds": {
+        "core": 1109,
+        "border": 117,
+        "noise": 59
+      },
+      "noise_share": 0.0459,
+      "flagged_share_of_noise": 0.4915,
+      "noise_share_of_flagged": 0.1165
+    },
+    {
+      "min_samples": 16,
+      "eps_factor": 1.0,
+      "eps": 2.3944,
+      "n_clusters": 1,
+      "cluster_sizes": {
+        "0": 1258
+      },
+      "largest_cluster_share": 0.979,
+      "kinds": {
+        "core": 1234,
+        "border": 24,
+        "noise": 27
+      },
+      "noise_share": 0.021,
+      "flagged_share_of_noise": 0.4444,
+      "noise_share_of_flagged": 0.0482
+    },
+    {
+      "min_samples": 16,
+      "eps_factor": 1.25,
+      "eps": 2.9931,
+      "n_clusters": 1,
+      "cluster_sizes": {
+        "0": 1269
       },
       "largest_cluster_share": 0.9875,
       "kinds": {
-        "core": 1248,
-        "border": 17,
+        "core": 1254,
+        "border": 15,
         "noise": 16
       },
       "noise_share": 0.0125,
-      "flagged_share_of_noise": 0.6875,
-      "noise_share_of_flagged": 0.0315
+      "flagged_share_of_noise": 0.3125,
+      "noise_share_of_flagged": 0.0201
+    },
+    {
+      "min_samples": 24,
+      "eps_factor": 0.75,
+      "eps": 1.9107,
+      "n_clusters": 1,
+      "cluster_sizes": {
+        "0": 1228
+      },
+      "largest_cluster_share": 0.9556,
+      "kinds": {
+        "core": 1086,
+        "border": 142,
+        "noise": 57
+      },
+      "noise_share": 0.0444,
+      "flagged_share_of_noise": 0.4912,
+      "noise_share_of_flagged": 0.1124
+    },
+    {
+      "min_samples": 24,
+      "eps_factor": 1.0,
+      "eps": 2.5476,
+      "n_clusters": 1,
+      "cluster_sizes": {
+        "0": 1260
+      },
+      "largest_cluster_share": 0.9805,
+      "kinds": {
+        "core": 1231,
+        "border": 29,
+        "noise": 25
+      },
+      "noise_share": 0.0195,
+      "flagged_share_of_noise": 0.4,
+      "noise_share_of_flagged": 0.0402
+    },
+    {
+      "min_samples": 24,
+      "eps_factor": 1.25,
+      "eps": 3.1845,
+      "n_clusters": 1,
+      "cluster_sizes": {
+        "0": 1270
+      },
+      "largest_cluster_share": 0.9883,
+      "kinds": {
+        "core": 1252,
+        "border": 18,
+        "noise": 15
+      },
+      "noise_share": 0.0117,
+      "flagged_share_of_noise": 0.3333,
+      "noise_share_of_flagged": 0.0201
+    },
+    {
+      "min_samples": 32,
+      "eps_factor": 0.75,
+      "eps": 1.9882,
+      "n_clusters": 1,
+      "cluster_sizes": {
+        "0": 1232
+      },
+      "largest_cluster_share": 0.9588,
+      "kinds": {
+        "core": 1075,
+        "border": 157,
+        "noise": 53
+      },
+      "noise_share": 0.0412,
+      "flagged_share_of_noise": 0.5094,
+      "noise_share_of_flagged": 0.1084
+    },
+    {
+      "min_samples": 32,
+      "eps_factor": 1.0,
+      "eps": 2.651,
+      "n_clusters": 1,
+      "cluster_sizes": {
+        "0": 1260
+      },
+      "largest_cluster_share": 0.9805,
+      "kinds": {
+        "core": 1228,
+        "border": 32,
+        "noise": 25
+      },
+      "noise_share": 0.0195,
+      "flagged_share_of_noise": 0.4,
+      "noise_share_of_flagged": 0.0402
+    },
+    {
+      "min_samples": 32,
+      "eps_factor": 1.25,
+      "eps": 3.3137,
+      "n_clusters": 1,
+      "cluster_sizes": {
+        "0": 1270
+      },
+      "largest_cluster_share": 0.9883,
+      "kinds": {
+        "core": 1251,
+        "border": 19,
+        "noise": 15
+      },
+      "noise_share": 0.0117,
+      "flagged_share_of_noise": 0.3333,
+      "noise_share_of_flagged": 0.0201
     }
   ],
   "fold_stability": [
     {
       "fold_left_out": 0,
-      "players": 1026,
-      "eps": 2.2962,
-      "noise_share": 0.0234,
-      "noise_jaccard_vs_full_fit": 0.8889
+      "players": 1030,
+      "eps": 2.5066,
+      "noise_share": 0.0214,
+      "noise_jaccard_vs_full_fit": 0.875
     },
     {
       "fold_left_out": 1,
-      "players": 1024,
-      "eps": 2.5502,
-      "noise_share": 0.0205,
-      "noise_jaccard_vs_full_fit": 0.7778
+      "players": 1033,
+      "eps": 2.4246,
+      "noise_share": 0.0213,
+      "noise_jaccard_vs_full_fit": 0.9545
     },
     {
       "fold_left_out": 2,
-      "players": 1031,
-      "eps": 2.1477,
-      "noise_share": 0.0291,
-      "noise_jaccard_vs_full_fit": 0.9355
+      "players": 1030,
+      "eps": 2.5758,
+      "noise_share": 0.0175,
+      "noise_jaccard_vs_full_fit": 0.9474
     },
     {
       "fold_left_out": 3,
-      "players": 1018,
-      "eps": 2.3659,
-      "noise_share": 0.0216,
-      "noise_jaccard_vs_full_fit": 0.8462
+      "players": 1024,
+      "eps": 2.5422,
+      "noise_share": 0.0205,
+      "noise_jaccard_vs_full_fit": 0.8333
     },
     {
       "fold_left_out": 4,
-      "players": 1025,
-      "eps": 2.2603,
-      "noise_share": 0.0254,
-      "noise_jaccard_vs_full_fit": 0.8667
+      "players": 1023,
+      "eps": 2.4038,
+      "noise_share": 0.0225,
+      "noise_jaccard_vs_full_fit": 0.9565
     }
   ]
 }

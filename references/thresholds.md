@@ -2,9 +2,9 @@
 
 The static thresholds for the rule-based labelling step (Objective 1): what each one is, where it comes from, how it is measured on bet-only data, and how many players it flags here. The four triggers follow the "Rule-based labelling" cell in `notebooks/project_diary.ipynb`. Values live in `config/regulatory_thresholds.yaml`. Reference numbers [#n] follow `references.md`.
 
-Written 2026-10-09; updated 2026-10-10 to the diary's five triggers, and 2026-11-16 when T5 (top 5% wagered) was dropped as a trigger, leaving four. Figures marked *(own check)* are over each player's whole history. They come from the whole-history check `python -m src.labelling.markers` at commit `a829893` (removed when the pipeline was streamlined, since the label is now computed on the outcome window only, §4.1); `notebooks/02_risk_labels.ipynb` recomputes the four triggers on the same data and checks them against `src/labelling/markers.py`. The run uses:
+Written 2026-10-09; updated 2026-10-10 to the diary's five triggers, and 2026-11-16 when T5 (top 5% wagered) was dropped as a trigger, leaving four, and 2026-11-17 when the session gap moved from 60 to 15 minutes (`notebooks/02_risk_labels.ipynb`, section 6). Figures marked *(own check)* are over each player's whole history. They come from the whole-history check `python -m src.labelling.markers` at commit `a829893` (removed when the pipeline was streamlined, since the label is now computed on the outcome window only, §4.1); `notebooks/02_risk_labels.ipynb` recomputes the four triggers on the same data and checks them against `src/labelling/markers.py`. The run uses:
 - `data/interim/clean_bets.parquet` (10,357 players, 1,743,478 bets);
-- sessions split after 60 min without a bet (`config/features.yaml`, following #14);
+- sessions split after 15 min without a bet (`config/features.yaml`; #14 uses 60, and figures at 60 min are marked as such);
 - money converted to GBP at each bet's daily rate (section 3).
 
 These figures are not stated in any source.
@@ -24,13 +24,13 @@ None of the triggers below "identifies a problem gambler". They mark **elevated 
 
 | # | Trigger | Value | Source | What it measures | Players flagged *(own check)* |
 |---|---|---|---|---|---|
-| T1 | Long session | > 60 min | #1 | Time | 3,668 (35.4%) with at least one |
-| T2 | Long time spent gambling | > 6 h in 24 h | Dutch KSA, via #10 | Time | 1,151 (11.1%) |
+| T1 | Long session | > 60 min | #1 | Time | 2,376 (22.9%) with at least one |
+| T2 | Long time spent gambling | > 6 h in 24 h | Dutch KSA, via #10 | Time | 610 (5.9%) |
 | T3 | Extremely heavy loss | ≥ £500 net loss in 30 days | #1; also #17 until Feb 2025 | Money | 1,822 (17.6%) |
 | T4 | Heavy loss | ≥ £150 net loss in 30 days | #17 | Money | 3,007 (29.0%) |
 
 - T3 and T4 are the same measure at two levels, so **every T3 player is also a T4 player**. 1,185 players are T4 only.
-- Expected positive rate: **about 4–9%** of players (section 5). Every trigger overshoots that band on its own.
+- Expected positive rate: **about 4–9%** of players (section 5). Only T2 lands inside it on its own (5.9%); every other trigger overshoots it.
 - A further candidate from the sources, seven or more gambling activities (#11), does not transfer to this data and is not a trigger (see "Not used" below).
 - An involvement measure, the top 5% by total wagered (#16, after LaBrie et al. 2008; 518 players, 5.0%), was considered and **dropped as a trigger**: it marks heavy involvement, not harm (#8), and is not a published risk threshold (see "Not used" below).
 
@@ -39,13 +39,13 @@ None of the triggers below "identifies a problem gambler". They mark **elevated 
   - #1 credits the wording to the GC's own evaluation plan (February 2021; off the approved list).
   - #5 names *time* as one of its seven indicator categories but gives no number.
 - **Status.** This is a **population-level metric for evaluating a policy**, not a per-player trigger. Nothing in #1 says one 61-minute session indicates harm.
-- **Measured here.** A session ends after more than 60 min without a bet (#14). Its length runs from its first bet to its last, so a one-bet session has length 0 and real play time is understated.
+- **Measured here.** A session ends after more than 15 min without a bet (#14 uses 60; the choice is in `notebooks/02_risk_labels.ipynb`, section 6). Its length runs from its first bet to its last, so a one-bet session has length 0 and real play time is understated.
 - **On this data.**
-  - 28.3% of the 80,872 sessions last over 60 min. The median session is 19.7 min (35.4 min among sessions with more than one bet).
-  - 35.4% of all players and **87.1% of players with ≥ 30 bets** have at least one such session.
-  - Stricter per-player forms: 2,155 players (20.8%) have two or more, and 1,756 (17.0%) have them in at least half of their sessions.
-  - **UK benchmark (off-list).** The GC's 2023 assessment of its slots design changes reports 7.8% of online slots sessions over 60 min before the changes and 6.9% after, across over 430 million sessions. Here the figure is 28.3%, about four times higher.
-    - Operators count log-in sessions, not the 60-minute inactivity gap used here, so treat this as indicative.
+  - 9.2% of the 142,767 sessions last over 60 min. The median session is 7.5 min (14.7 min among sessions with more than one bet). At the 60-min gap: 28.3% of 80,872 sessions, median 19.7 min.
+  - 22.9% of all players and **32.0% of cohort players** (≥ 3 bets in the 21-day sample; `config/model_params.yaml`) have at least one such session (35.4% and 49.2% at the 60-min gap).
+  - Stricter per-player forms: 1,343 players (13.0%) have two or more, and 467 (4.5%) have them in at least half of their sessions.
+  - **UK benchmark (off-list).** The GC's 2023 assessment of its slots design changes reports 7.8% of online slots sessions over 60 min before the changes and 6.9% after, across over 430 million sessions. Here the figure is 9.2% at the 15-min gap, close to the GC's (28.3% at the 60-min gap, about four times higher).
+    - Operators count log-in sessions, not the inactivity gap used here, so treat this as indicative.
     - It is still consistent with this being a heavily involved population.
 - **Use.** A weaker trigger, or a descriptive feature for the clusters. It is too common in this population to be a strong trigger on its own.
 
@@ -53,10 +53,10 @@ None of the triggers below "identifies a problem gambler". They mark **elevated 
 - **Source.** The Dutch regulator (KSA) indicator, as listed in #10. It is the only hard *daily* time limit in the sources.
 - **Measured here.** Active time in a player-relative day (24 h from the first bet, `features.yaml`) is the sum of gaps between consecutive bets in the same session. Each gap counts toward the day of the earlier bet.
   - This is betting activity time, not time logged in.
-  - Gaps of up to 60 min count as play, so this is an upper bound.
-- **On this data.** 1,151 players (11.1%; 31.5% of players with ≥ 30 bets).
-  - Stricter reading: a single session longer than 6 h flags 671 players (6.5%).
-  - A shorter session gap also lowers the count (section 7).
+  - Gaps of up to 15 min count as play, which can overstate it; a one-bet session counts as 0, which understates it.
+- **On this data.** 610 players (5.9%; 8.3% of cohort players).
+  - Stricter reading: a single session longer than 6 h flags 140 players (1.4%).
+  - Wider gaps count more pauses as play: 865 players (8.4%) at 30 min and 1,151 (11.1%) at 60.
 - **Use.** The time half of the combined rule (section 4).
 
 ### T3 and T4 — Extremely heavy and heavy loss: £500 and £150 in 30 days
@@ -139,7 +139,7 @@ eth_gbp(D) = mean ETH/USD over UTC day D  ÷  USD per GBP on D
 
 ## 4. Combining the triggers
 
-*This comparison was made on whole histories (2026-10-09/10). The rule in use is in §4.1.*
+*This comparison was made on whole histories (2026-10-09/10), at the 60-min session gap. The same rules at the 15-min gap are at the end of this section. The rule in use is in §4.1.*
 
 Proposed rule, following #5: a confident positive is **one strong trigger** (T2 or T3) **or several weaker ones together**.
 
@@ -147,12 +147,12 @@ Rules of that shape overshoot here: a single strong trigger (T3 or T2) alone fla
 
 Alternatives *(own check)*, all built from the time and money triggers. Rules that could count both T3 and T4 use T3 only, because T4 contains T3 and counting both would count money twice.
 
-| Confident-positive rule | All players (10,357) | Players with ≥ 30 bets (3,658) |
+| Confident-positive rule | All players (10,357) | Cohort players, ≥ 3 bets in the 21-day sample (6,811) |
 |---|---|---|
-| T3 and T1 | 1,323 (12.8%) | 1,261 (34.5%) |
-| T4 and T2 (£150 and time) | 823 (7.9%) | 823 (22.5%) |
-| **T3 and T2 (£500 and time)** | **582 (5.6%)** | **582 (15.9%)** |
-| (T4 and T2) or (T3 and T1) — added 2026-10-19, see §4.1 | 1,564 (15.1%) | 1,502 (41.1%) |
+| T3 and T1 | 1,323 (12.8%) | 1,199 (17.6%) |
+| T4 and T2 (£150 and time) | 823 (7.9%) | 745 (10.9%) |
+| **T3 and T2 (£500 and time)** | **582 (5.6%)** | **525 (7.7%)** |
+| (T4 and T2) or (T3 and T1) — added 2026-10-19, see §4.1 | 1,564 (15.1%) | 1,419 (20.8%) |
 
 **Recommendation: T3 and T2 — extremely heavy loss *and* long time spent gambling.**
 - It falls inside the expected band.
@@ -171,17 +171,30 @@ Alternatives *(own check)*, all built from the time and money triggers. Rules th
   All three stay in the band, so report them as a sensitivity analysis.
 - **The alternative is T4 and T2.** It uses the only binding UK money threshold (#17), at the cost of a rate near the top of the band. Choose between the two in step 3.
 
+**At the 15-min gap** (2026-11-17, `notebooks/02_risk_labels.ipynb` section 6), whole histories:
+
+| Rule | All players (10,357) | Cohort players (6,811) |
+|---|---|---|
+| T3 and T1 | 1,043 (10.1%) | 13.8% |
+| T4 and T2 | 477 (4.6%) | 6.4% |
+| T3 and T2 | 353 (3.4%) | 4.7% |
+| (T4 and T2) or (T3 and T1) | 1,167 (11.3%) | 15.5% |
+
+Every T2 player at this gap also has a session over 60 min, so T2 is a stricter form of T1.
+
 ### 4.1 The rule chosen for the SVM (2026-10-19)
 
 The split (`notebooks/03_train_test_split.ipynb`) labels each player on their outcome
 window only (at most 7 active days), so the rates there are lower than the whole-history
-rates in the table above. On the training cohort:
+rates in the table above. On the training cohort, at the 15-min gap (2026-11-17):
 
 | Rule | Training cohort | Training stayers | Training / test positives |
 |---|---|---|---|
-| T3 and T1 | 5.4% | 23.0% | 294 / 75 |
-| T4 and T2 | 3.5% | 14.8% | 190 / 48 |
-| **(T4 and T2) or (T3 and T1)** | **6.4%** | **27.2%** | **349 / 88** |
+| T3 and T1 | 4.1% | 17.5% | 225 / 57 |
+| T4 and T2 | 1.9% | 7.9% | 101 / 26 |
+| **(T4 and T2) or (T3 and T1)** | **4.6%** | **19.4%** | **249 / 63** |
+
+At the 60-min gap (2026-10-19) the rule flagged 6.4% of the training cohort and 27.2% of training stayers (349 / 88 positives).
 
 **Chosen: (T4 and T2) or (T3 and T1).**
 - Each half pairs a strong marker with a weaker one from the other dimension: the
@@ -189,11 +202,11 @@ rates in the table above. On the training cohort:
   the SR Code 3.4.4 figure [#17]) with a long day (over 6 hours, T2). This is #5's "a
   number of less serious indicators might cumulatively amount to a 'strong' indicator",
   and #10's advice to combine time and money.
-- It falls inside the 4–9% band on the training cohort (6.4%).
-- It extends T3 and T1 by 55 training stayers who lost £150 or more and played over 6
-  hours in a day without reaching £500.
+- It falls inside the 4–9% band on the training cohort (4.6%). It was kept at the 15-min gap as the more conservative choice: on whole histories it flags 11.3%, above the band, where T4 and T2 alone would flag 4.6%, so it misses fewer players at risk at the cost of more false positives.
+- It extends T3 and T1 by 24 training stayers who lost £150 or more and played over 6
+  hours in a day without reaching £500 (55 at the 60-min gap).
 - It uses only the fixed thresholds T1–T4, so it is fully set before the split, and the
-  stratification balances it (6.41% train, 6.44% test).
+  stratification balances it (4.57% train, 4.63% test).
 - It is `markers.RULE` in `src/labelling/markers.py`, the only rule the code implements.
 
 ## 5. Prevalence check
@@ -205,7 +218,7 @@ A labelling rule should flag roughly **4–9%** of players:
 #10 reports positive rates "from 20 % to less than 1 %" across ML studies. If a rule flags 25%, it is too loose; if it flags 0.5%, it is too tight.
 
 Two notes:
-- **The denominator matters.** The band is for all gamblers, so compare against all 10,357 players. If clustering uses an active cohort (e.g. ≥ 30 bets), the positive rate *inside* the cohort is expected to be higher: 15.9% for the recommended rule.
+- **The denominator matters.** The band is for all gamblers, so compare against all 10,357 players. Inside the project's cohort (≥ 3 bets in the 21-day sample, 6,811 players) the whole-history rates are higher: 4.7% for T3 and T2, 15.5% for the rule in use (7.7% and 20.8% at the 60-min gap).
 - **The band is UK-based.** Crypto-casino players are a more involved population, so a rate near the top of the band is defensible. 23% is not.
 
 ## 6. Keeping the thresholds out of the SVM
@@ -226,11 +239,8 @@ These are **level** triggers. They build the label. So that the model cannot sim
 
 ## 7. Open points
 
-- **Session-gap sensitivity.** T1 and T2 depend on the 60-min gap from #14. With a 15-min gap *(own check, 2026-10-10)*:
-  - T1 falls to 2,376 players (22.9%) and T2 to 610 (5.9%);
-  - T3 and T2 then flags 353 (3.4%), below the band;
-  - T4 and T2 flags 477 (4.6%), inside it.
-- **Automated play.** Some of the 671 players with a single session over 6 h may be scripts rather than people. Check their bet timing regularity before labelling them.
+- **Session gap (resolved 2026-11-17).** The project now uses 15 min instead of #14's 60 (`notebooks/02_risk_labels.ipynb`, section 6). At 60 min, T1 flags 3,668 players (35.4%) and T2 1,151 (11.1%).
+- **Automated play.** Some of the 140 players with a single session over 6 h may be scripts rather than people. Check their bet timing regularity before labelling them.
 
 ## Data sources for the conversion
 
