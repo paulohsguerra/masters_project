@@ -30,7 +30,8 @@ held-out test players and CV folds, rule label on the outcome window
       │  src/features/observation.py         │  src/labelling/cluster.py
       ▼                                      ▼
 behaviour features, days 1-3           DBSCAN check: is there a distinct
-      │                                risky group? (reported only)
+      │                                risky group? (reported; its noise
+      │                                tests semi-supervised labels)
       │  src/models/svm.py
       ▼
 linear SVM: readable weights, a probability per player, PRAUC on held-out players
@@ -61,8 +62,10 @@ demographic data; deep neural networks.
    `notebooks/04_cluster.ipynb`
 3. **Features.** Behaviour from each player's first three active days only, leaving out
    the quantities the thresholds measure. → `src/features/observation.py`
-4. **Classifier.** A linear SVM that gives a probability of reaching a threshold.
-   → `src/models/svm.py`, `notebooks/05_svm.ipynb`
+4. **Classifier.** A linear SVM that gives a probability of reaching a threshold,
+   trained on the rule label; the proposal's semi-supervised labels (the rule trusted
+   only where DBSCAN marks noise) are tested and rejected.
+   → `src/models/svm.py`, `src/models/semi_supervised.py`, `notebooks/05_svm.ipynb`
 5. **Evaluation.** PRAUC on held-out players, against the base rate, a single-feature
    baseline (bets per active day) and comparable studies. → `src/evaluation/split.py`,
    `src/models/svm.py`
@@ -78,6 +81,7 @@ python -m src.evaluation.split           # player clock, rule label, train/test 
 python -m src.features.observation       # behaviour features from active days 1-3
 python -m src.labelling.cluster          # DBSCAN check on the outcome window (C1)
 python -m src.models.svm                 # CV, choice of C, final fit, calibration
+python -m src.models.semi_supervised     # check: SVM on rule + DBSCAN-noise labels
 python -m src.models.svm --final         # score the test players: run once
 python -m pytest                         # unit tests
 ```
@@ -91,7 +95,7 @@ The notebooks run the same stages and explain them; execute them in order:
 | `02_risk_labels` | the triggers T1–T4 and their variants |
 | `03_train_test_split` | the player clock, labels, split and folds |
 | `04_cluster` | DBSCAN on the outcome window |
-| `05_svm` | the SVM, its weights, probabilities and baselines (run `python -m src.features.observation` first) |
+| `05_svm` | the SVM, the semi-supervised check, its weights, probabilities and baselines (run `python -m src.features.observation` first) |
 
 `project_diary.ipynb` holds the original notes on the rule-based labelling.
 

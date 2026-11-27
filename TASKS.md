@@ -46,6 +46,12 @@ replications) is in git history at commit `a829893`.
 - [x] `src/models/svm.py`, `notebooks/05_svm.ipynb`: linear SVM on players who reached
       day 3 (1,881; all 249 positives), C by CV (10), Platt probabilities. CV PRAUC
       **0.401 ± 0.027** (stayers 0.482); bets per day alone 0.351; random 0.132.
+- [x] Semi-supervised step re-tested (2026-11-27; `src/models/semi_supervised.py`,
+      `05_svm.ipynb` §4): confident positives = flagged *and* DBSCAN noise, negatives =
+      unflagged in the cluster or did not stay, DBSCAN refitted in each fold. 12 of 249
+      positives at DBSCAN's own setting; CV PRAUC **0.329 ± 0.066** against 0.401 (lower
+      in 4 of 5 folds); 0.262–0.386 over the 12 DBSCAN settings; self-training adds
+      nothing. The SVM stays rule-supervised.
 
 ## Objective 5 — evaluation  `[~]`
 - [x] Whole pipeline re-run from the OSF download after the streamlining (2026-11-16;

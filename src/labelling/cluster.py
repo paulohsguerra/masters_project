@@ -3,7 +3,8 @@ and does it line up with the rule label? (Objective 2, C1)
 
 This is part of step 2 of the pipeline in ``src/evaluation/split.py``: it is
 fitted to data, so it uses training players only. Its result is reported, not
-used as a label or an SVM input.
+used as the SVM's label or input; ``src/models/semi_supervised.py`` refits it to
+test the proposal's semi-supervised labels, and finds they lower PRAUC.
 
 1. **Who.** Cohort players in the training set who stayed. A player who did
    not stay has no outcome bets, so no clustering features; Sándor & Bakó

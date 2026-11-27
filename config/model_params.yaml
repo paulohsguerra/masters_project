@@ -33,6 +33,20 @@ svm:               # Objectives 4 and 5 (python -m src.models.svm)
   bootstrap: 1000
   seed: 42
 
+semi_supervised:   # The proposal's semi-supervised step, as a check (python -m src.models.semi_supervised)
+  # Confident labels where the rule and DBSCAN agree, DBSCAN refitted on the
+  # training folds' stayers in every CV fold: flagged and noise -> positive;
+  # unflagged inside the cluster, or did not stay -> negative; the rest
+  # (flagged inside the cluster, unflagged noise) unlabelled. The players,
+  # features, folds, C grid and target are the svm block's. DBSCAN runs at the
+  # dbscan block's setting and at each of its sensitivity settings.
+  # What happens to the unlabelled: "self_train" = fit on the confident
+  # labels, give each unlabelled player outside the margin
+  # (|decision| >= margin) the SVM's label, refit, repeat; "drop" = leave
+  # them out.
+  unlabelled_grid: [self_train, drop]
+  self_training: {margin: 1.0, max_iter: 10}
+
 evaluation:        # M4 (python -m src.evaluation.split)
   # The unit is the player: one row each, in train or test (and a CV fold).
   # The design is Sándor & Bakó (2024) [#14] on each player's own clock:
