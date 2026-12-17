@@ -47,6 +47,16 @@ semi_supervised:   # The proposal's semi-supervised step, as a check (python -m 
   unlabelled_grid: [self_train, drop]
   self_training: {margin: 1.0, max_iter: 10}
 
+feature_selection: # Does a smaller feature set help? A nested check (python -m src.models.selection)
+  # In each CV fold, forward and backward stepwise selection and an L1 SVM
+  # choose features on the other four folds only, scored by their own inner
+  # stratified CV; the chosen set is scored once on the held-out fold. The
+  # stepwise searches use the svm block's chosen C; the L1 SVM picks its C
+  # from l1_C_grid on the inner CV.
+  inner_folds: 5
+  seed: 42           # inner CV shuffle; fold f uses seed + f
+  l1_C_grid: [0.001, 0.003, 0.01, 0.03, 0.1, 0.3, 1, 10]
+
 evaluation:        # M4 (python -m src.evaluation.split)
   # The unit is the player: one row each, in train or test (and a CV fold).
   # The design is Sándor & Bakó (2024) [#14] on each player's own clock:

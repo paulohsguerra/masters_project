@@ -52,6 +52,11 @@ replications) is in git history at commit `a829893`.
       positives at DBSCAN's own setting; CV PRAUC **0.329 ± 0.066** against 0.401 (lower
       in 4 of 5 folds); 0.262–0.386 over the 12 DBSCAN settings; self-training adds
       nothing. The SVM stays rule-supervised.
+- [x] Nested feature selection re-tested (2026-11-27; `src/models/selection.py`,
+      `05_svm.ipynb` §6): forward and backward stepwise 0.404 (7–10 features kept),
+      L1 0.401, against 0.401 for all 12; gain within the fold SD (0.027), sign varies by
+      fold, lower among stayers. All 12 kept. Stake volatility dropped by both stepwise
+      searches in every fold (post hoc without it: 0.407, flattered).
 
 ## Objective 5 — evaluation  `[~]`
 - [x] Whole pipeline re-run from the OSF download after the streamlining (2026-11-16;

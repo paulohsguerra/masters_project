@@ -18,39 +18,24 @@
 # so the model cannot restate its label.
 
 thresholds:
-  # Triggers T1-T4 follow the "Rule-based labelling" cell in
-  # notebooks/project_diary.ipynb.
-
   # T1 Long session: a session longer than this. Length runs from first to last
   # bet; sessions split after session_gap_minutes (config/features.yaml).
-  # [#1] (ABSG Year Two, Case study 3) lists the GC's slots-evaluation metric
-  # "sessions which last more than 60 minutes": a population metric, not a
-  # per-player trigger.
   long_session_minutes: 60
 
   # T2 Long time spent gambling: more than this many active hours in one
   # player-relative day (gaps between bets in the same session, summed).
-  # Dutch KSA, via [#10]: more than 6 h of gambling in 24 h.
+  # More than 6 h of gambling in 24 h.
   daily_active_hours: 6
 
   # T3 Extremely heavy loss: net loss (stakes - payouts) in GBP of this much or
-  # more in any rolling 30 days. [#1] (footnote 76) recalls ABSG's Year One
-  # recommendation that operators publish customers "losing more than £500 per
-  # month" (transparency figure). Also #17's trigger from Aug 2024 to Feb 2025.
+  # more in any rolling 30 days.
   extreme_loss_gbp_30d: 500
 
-  # T4 Heavy loss: the same measure, lower bar. [#17] UKGC SR 3.4.4 triggers a
+  # T4 Heavy loss: the same measure, lower bar. UKGC SR 3.4.4 triggers a
   # financial vulnerability check when deposits minus withdrawals exceed £150
-  # per rolling 30 days (from Feb 2025); with no player account that is net
-  # loss here. Every T3 player is also a T4 player.
+  # per rolling 30 days. Every T3 player is also a T4 player.
   heavy_loss_gbp_30d: 150
 
-# Second denominator in notebooks/02_risk_labels.ipynb: the project's cohort,
-# defined once in config/model_params.yaml (evaluation.split: min_bets = 3 bets
-# in the 21-day sample, plus a complete sample and no left-censoring) and
-# applied by src.evaluation.split.player_table. Not repeated here.
-
 # Share of all players a labelling rule should flag: 4.5% PGSI 8+ among
-# past-year gamblers [#6]; 8.5% among online slots/casino/bingo players
-# (GC page linked from [#5]).
+# past-year gamblers; 8.5% among online slots/casino/bingo players.
 expected_positive_rate: [0.04, 0.09]

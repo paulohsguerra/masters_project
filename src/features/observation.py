@@ -184,15 +184,25 @@ def features(aligned: pd.DataFrame, session_gap_minutes: float, cfg: dict) -> pd
     return out[FEATURES].sort_index().rename_axis("player_id")
 
 
+def build(cfg: dict | None = None) -> pd.DataFrame:
+    """The features of every player with observation bets, from the aligned bets
+    that ``src/evaluation/split.py`` writes."""
+    cfg = cfg if cfg is not None else load_config()
+    aligned = pd.read_parquet(split.ALIGNED, columns=BET_COLUMNS)
+    return features(aligned, cfg["session_gap_minutes"], cfg["observation"])
+
+
+def write(table: pd.DataFrame) -> None:
+    PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
+    table.reset_index().to_parquet(OBSERVATION_FEATURES, index=False)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.parse_args()
 
-    cfg = load_config()
-    aligned = pd.read_parquet(split.ALIGNED, columns=BET_COLUMNS)
-    table = features(aligned, cfg["session_gap_minutes"], cfg["observation"])
-    PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
-    table.reset_index().to_parquet(OBSERVATION_FEATURES, index=False)
+    table = build()
+    write(table)
     print(f"{len(table):,} players x {len(FEATURES)} features; "
           f"three-day features defined for {table['days_between_log10'].notna().sum():,}")
     for name in ("chase_within", "chase_after_loss"):
